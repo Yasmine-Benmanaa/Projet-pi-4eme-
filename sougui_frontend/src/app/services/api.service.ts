@@ -1,0 +1,90 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private base = 'http://127.0.0.1:5000/api';
+
+  constructor(private http: HttpClient) {}
+
+  // ── KPIs ──────────────────────────────────────────────────────────────────
+  getKpiSummary(year?: number): Observable<any> {
+    const params = year ? `?year=${year}` : '';
+    return this.http.get(`${this.base}/kpis/summary${params}`);
+  }
+  getKpiByMonth(year?: number): Observable<any[]> {
+    const params = year ? `?year=${year}` : '';
+    return this.http.get<any[]>(`${this.base}/kpis/by-month${params}`);
+  }
+  getKpiByTypeVente(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.base}/kpis/by-type-vente`);
+  }
+  getKpiByVille(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.base}/kpis/by-ville`);
+  }
+  getRecommendations(): Observable<any> {
+    return this.http.get(`${this.base}/kpis/recommendations`);
+  }
+
+  // ── Ventes ────────────────────────────────────────────────────────────────
+  getTopProduits(limit = 10, categorie = 'Tout'): Observable<any[]> {
+    return this.http.get<any[]>(
+      `${this.base}/ventes/top-produits?limit=${limit}&categorie=${categorie}`
+    );
+  }
+  getCategories(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.base}/ventes/categories`);
+  }
+
+  // ── Commandes ─────────────────────────────────────────────────────────────
+  getCommandesVolume(year?: number): Observable<any[]> {
+    const params = year ? `?year=${year}` : '';
+    return this.http.get<any[]>(`${this.base}/commandes/volume${params}`);
+  }
+  getDelais(): Observable<any> {
+    return this.http.get(`${this.base}/commandes/delais`);
+  }
+
+  // ── Chatbot SQL ───────────────────────────────────────────────────────────
+  sendMessage(question: string): Observable<any> {
+    return this.http.post(`${this.base}/chat/message`, { question });
+  }
+  getChatHistory(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.base}/chat/history`);
+  }
+
+  // ── ML Predictions ────────────────────────────────────────────────────────
+  getPrediction(periods = 6, method = 'auto', monthsBack = 12): Observable<any> {
+    return this.http.get(
+      `${this.base}/ml/predict/ventes?periods=${periods}&method=${method}&months_back=${monthsBack}`
+    );
+  }
+  getTopProductsPrediction(periods = 3, top = 5): Observable<any[]> {
+    return this.http.get<any[]>(
+      `${this.base}/ml/predict/top-produits?periods=${periods}&top=${top}`
+    );
+  }
+  getMlStatus(): Observable<any> {
+    return this.http.get(`${this.base}/ml/status`);
+  }
+
+  // ── IA Créative (nouveaux) ────────────────────────────────────────────────
+
+  /** Upload une image produit et reçoit un score + analyse complète */
+  analyseImage(imageFile: File): Observable<any> {
+    const form = new FormData();
+    form.append('image', imageFile);
+    return this.http.post(`${this.base}/ai/analyse-image`, form);
+  }
+
+  /** Tendances marché tunisien en temps réel (Claude + web search) */
+  getTendances(): Observable<any> {
+    return this.http.get(`${this.base}/ai/tendances`);
+  }
+
+  /** Top 5 suggestions de nouveaux produits à lancer */
+  getSuggestions(): Observable<any> {
+    return this.http.get(`${this.base}/ai/suggestions`);
+  }
+}
