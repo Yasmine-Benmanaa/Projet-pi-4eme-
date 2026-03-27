@@ -22,7 +22,7 @@ type Tab = 'image' | 'tendances' | 'suggestions';
       </div>
       <div class="powered-badge">
         <span class="badge-dot"></span>
-        Propulsé par Claude AI
+        Propulsé par Ollama · LLaVA
       </div>
     </div>
 
@@ -75,7 +75,7 @@ type Tab = 'image' | 'tendances' | 'suggestions';
         <button class="analyse-btn"
                 [disabled]="!selectedFile || imageLoading"
                 (click)="analyseImage()">
-          <span *ngIf="!imageLoading">✦ Analyser avec Claude AI</span>
+          <span *ngIf="!imageLoading">✦ Analyser avec LLaVA</span>
           <span *ngIf="imageLoading" class="loading-text">
             <span class="spinner"></span> Analyse en cours...
           </span>
@@ -721,7 +721,7 @@ export class IntelligenceComponent implements OnInit {
     this.api.analyseImage(this.selectedFile).subscribe({
       next: (res) => { this.imageResult = res; this.imageLoading = false; },
       error: (err) => {
-        this.imageError   = err.error?.error || 'Erreur lors de l\'analyse. Vérifiez la clé API Anthropic.';
+        this.imageError   = err.error?.error || 'Erreur lors de l\'analyse. Vérifiez qu\'Ollama est lancé avec le modèle llava (ollama serve).';
         this.imageLoading = false;
       }
     });

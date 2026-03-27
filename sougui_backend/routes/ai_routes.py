@@ -21,19 +21,34 @@ ai_bp = Blueprint("ai", __name__)
 
 # ─── helpers ──────────────────────────────────────────────────────────────────
 
-def _anthropic_headers():
-    """Headers communs pour l'API Anthropic."""
-    api_key = current_app.config.get("ANTHROPIC_API_KEY", "")
-    return {
-        "x-api-key": api_key,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
+def _call_ollama(messages: list, model: str, stream: bool = False,
+                 temperature: float = 0.2) -> str:
+    """Appel générique à l'API Ollama /api/chat (texte ou vision)."""
+    ollama_url = current_app.config.get("OLLAMA_URL", "http://localhost:11434")
+    payload = {
+        "model": model,
+        "messages": messages,
+        "stream": stream,
+        "options": {"temperature": temperature},
     }
+    resp = requests.post(
+        f"{ollama_url}/api/chat",
+        json=payload,
+        timeout=180,
+    )
+    resp.raise_for_status()
+    return resp.json()["message"]["content"].strip()
 
 
 def _call_claude(messages: list, system: str, tools: list = None,
                  model: str = "claude-opus-4-5", max_tokens: int = 1024) -> str:
-    """Appel générique à l'API Anthropic /v1/messages."""
+    """Appel générique à l'API Anthropic /v1/messages (utilisé par tendances/suggestions)."""
+    api_key = current_app.config.get("ANTHROPIC_API_KEY", "")
+    headers = {
+        "x-api-key": api_key,
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json",
+    }
     body = {
         "model": model,
         "max_tokens": max_tokens,
@@ -44,13 +59,12 @@ def _call_claude(messages: list, system: str, tools: list = None,
         body["tools"] = tools
     resp = requests.post(
         "https://api.anthropic.com/v1/messages",
-        headers=_anthropic_headers(),
+        headers=headers,
         json=body,
         timeout=60,
     )
     resp.raise_for_status()
     data = resp.json()
-    # Concatène tous les blocs text
     return "".join(
         b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"
     )
@@ -98,13 +112,14 @@ def _get_dw_context() -> str:
         return f"(données DW indisponibles: {e})"
 
 
-# ─── 1. Analyse d'image produit ───────────────────────────────────────────────
+# ─── 1. Analyse d'image produit (LLaVA via Ollama) ────────────────────────────
 
 @ai_bp.route("/analyse-image", methods=["POST"])
 def analyse_image():
     """
     Body: multipart/form-data avec champ 'image' (fichier jpg/png)
-    Retourne: score 0-100, analyse, recommandations, produits similaires DW
+    Utilise le modèle LLaVA local (Ollama) pour l'analyse visuelle.
+    Retourne: score 0-100, analyse, recommandations, prédiction ventes
     """
     if "image" not in request.files:
         return jsonify({"error": "Champ 'image' manquant dans la requête."}), 400
@@ -113,25 +128,15 @@ def analyse_image():
     if not file.filename:
         return jsonify({"error": "Fichier image vide."}), 400
 
-    # Encode en base64
+    # Encode en base64 (Ollama attend le base64 pur sans entête data URI)
     img_bytes = file.read()
     img_b64   = base64.standard_b64encode(img_bytes).decode("utf-8")
-    mime      = file.content_type or "image/jpeg"
 
-    dw_context = _get_dw_context()
+    vision_model = current_app.config.get("OLLAMA_VISION_MODEL", "llava")
+    dw_context   = _get_dw_context()
 
-    system = """Tu es un expert en e-commerce artisanal tunisien pour Sougui.TN.
-Tu analyses des photos de produits artisanaux et évalues leur potentiel commercial.
-Réponds UNIQUEMENT en JSON valide, sans markdown ni texte avant ou après."""
-
-    user_content = [
-        {
-            "type": "image",
-            "source": {"type": "base64", "media_type": mime, "data": img_b64}
-        },
-        {
-            "type": "text",
-            "text": f"""Analyse ce produit artisanal et retourne UNIQUEMENT ce JSON :
+    prompt = f"""Tu es un expert en e-commerce artisanal tunisien pour Sougui.TN.
+Analyse ce produit artisanal et retourne UNIQUEMENT ce JSON valide, sans markdown ni texte avant ou après :
 {{
   "nom_suggere": "nom commercial suggéré",
   "categorie_suggeree": "catégorie probable",
@@ -153,24 +158,31 @@ Réponds UNIQUEMENT en JSON valide, sans markdown ni texte avant ou après."""
 
 Contexte de notre catalogue actuel (pour calibrer ton analyse) :
 {dw_context}"""
+
+    # Ollama vision : le champ "images" contient la liste de base64 bruts
+    messages = [
+        {
+            "role": "user",
+            "content": prompt,
+            "images": [img_b64],
         }
     ]
 
     try:
-        raw = _call_claude(
-            messages=[{"role": "user", "content": user_content}],
-            system=system,
-            model="claude-opus-4-5",
-            max_tokens=1200
-        )
+        raw = _call_ollama(messages=messages, model=vision_model, temperature=0.2)
+        logger.debug("LLaVA raw: %s", raw[:300])
         result = _extract_json(raw)
         if not result:
             return jsonify({"error": "Réponse inattendue du modèle.", "raw": raw[:300]}), 500
         return jsonify(result)
 
+    except requests.exceptions.ConnectionError:
+        logger.error("Ollama non disponible sur %s",
+                     current_app.config.get("OLLAMA_URL", "http://localhost:11434"))
+        return jsonify({"error": "Ollama n'est pas disponible. Vérifiez qu'il est lancé (ollama serve)."}), 503
     except requests.exceptions.HTTPError as e:
-        logger.error("Anthropic API error: %s", e)
-        return jsonify({"error": f"Erreur API Anthropic: {e}"}), 500
+        logger.error("Ollama HTTP error: %s", e)
+        return jsonify({"error": f"Erreur Ollama (llava): {e}"}), 500
     except Exception as e:
         logger.exception("Unexpected error in analyse_image")
         return jsonify({"error": str(e)}), 500
