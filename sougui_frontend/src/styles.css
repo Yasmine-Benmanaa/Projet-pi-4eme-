@@ -1,17 +1,17 @@
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Playfair+Display:wght@700&display=swap');
 
 :root {
-  /* Sougui.TN Brand Colors — inspired by presentation */
-  --navy:        #1E2A78;
-  --navy-dark:   #16205C;
-  --navy-light:  #2D3A8C;
-  --teal:        #2ABFBF;
-  --teal-dark:   #1E9999;
-  --coral:       #C0392B;
-  --orange:      #E67E22;
-  --orange-light:#F39C12;
+  /* Sougui.TN Brand Colors — Charte officielle sougui.tn */
+  --navy:        #2B3080;   /* Bleu indigo profond — cercles catégories, nav, badges */
+  --navy-dark:   #1D2460;   /* Bleu très foncé — hover, ombres */
+  --navy-light:  #3642B0;   /* Bleu moyen — variantes */
+  --teal:        #FF9975;   /* Saumon-orangé Sougui — accent principal (badges, CTA, highlights) */
+  --teal-dark:   #E8845E;   /* Version foncée — hover */
+  --coral:       #C0392B;   /* Rouge erreur / alerte */
+  --orange:      #FF9975;   /* Saumon-orangé Sougui — identique à --teal */
+  --orange-light:#FFBFA8;   /* Version claire — badges secondaires */
   --white:       #FFFFFF;
-  --gray-light:  #F4F6FB;
+  --gray-light:  #F5F6FA;   /* Fond général très léger */
   --gray:        #8892B0;
   --text-dark:   #1a2340;
   --text-body:   #4a5568;
@@ -19,9 +19,9 @@
   /* Semantic */
   --bg:          var(--gray-light);
   --card-bg:     #FFFFFF;
-  --border:      rgba(30, 42, 120, 0.1);
-  --shadow:      0 4px 24px rgba(30,42,120,0.10);
-  --shadow-lg:   0 8px 40px rgba(30,42,120,0.16);
+  --border:      rgba(43, 48, 128, 0.1);
+  --shadow:      0 4px 24px rgba(43,48,128,0.10);
+  --shadow-lg:   0 8px 40px rgba(43,48,128,0.16);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

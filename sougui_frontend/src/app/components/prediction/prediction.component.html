@@ -1,0 +1,155 @@
+<div class="prediction-page">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-left">
+      <div class="header-icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
+      <div>
+        <h1>Prédiction des Ventes</h1>
+        <p>Modèle ARIMA · Forecast mensuel · Sougui.TN</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <div class="control-group">
+        <label>Méthode</label>
+        <select [(ngModel)]="method" (change)="loadPrediction()">
+          <option value="arima">ARIMA</option>
+          <option value="prophet">Prophet</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Mois à prévoir</label>
+        <select [(ngModel)]="periods" (change)="loadPrediction()">
+          <option [value]="3">3 mois</option>
+          <option [value]="6">6 mois</option>
+          <option [value]="12">12 mois</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Historique</label>
+        <select [(ngModel)]="monthsBack" (change)="loadPrediction()">
+          <option [value]="6">6 mois</option>
+          <option [value]="12">12 mois</option>
+          <option [value]="24">24 mois</option>
+        </select>
+      </div>
+      <button class="btn-refresh" (click)="loadPrediction()" [disabled]="loading">
+        <span *ngIf="!loading">↻ Actualiser</span>
+        <span *ngIf="loading">Calcul...</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="loader-ring"></div>
+    <p>Entraînement du modèle {{ method | uppercase }} sur vos données...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-state" *ngIf="!loading && error">
+    <div class="error-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    <p>{{ error }}</p>
+    <small>Vérifiez que Flask est lancé sur le port 5000</small>
+    <button (click)="loadPrediction()">Réessayer</button>
+  </div>
+
+  <!-- Content -->
+  <div class="content" *ngIf="!loading && !error && data">
+
+    <!-- Stats row -->
+    <div class="stats-row">
+      <div class="method-badge">
+        <span><i class="fa-solid fa-robot"></i></span>
+        Modèle : <strong>{{ data.method }}</strong>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">{{ formatVal(avgActual) }}</div>
+        <div class="stat-lbl">CA moyen historique</div>
+      </div>
+      <div class="stat-card accent">
+        <div class="stat-val">{{ formatVal(avgForecast) }}</div>
+        <div class="stat-lbl">CA moyen prévu</div>
+      </div>
+      <div class="stat-card" [class.positive]="trend > 0" [class.negative]="trend < 0">
+        <div class="stat-val">{{ trend > 0 ? '+' : '' }}{{ trend }}%</div>
+        <div class="stat-lbl">Tendance prévue</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">{{ forecastCount }}</div>
+        <div class="stat-lbl">Mois prévus</div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <h3>Évolution du Chiffre d'Affaires HT</h3>
+        <div class="chart-legend">
+          <span class="leg-item"><span class="leg-dot navy"></span> Réel</span>
+          <span class="leg-item"><span class="leg-dot teal"></span> Prévu</span>
+          <span class="leg-item"><span class="leg-area"></span> Intervalle confiance</span>
+        </div>
+      </div>
+      <canvas #chartCanvas height="180"></canvas>
+    </div>
+
+    <!-- Table + Top products -->
+    <div class="forecast-section">
+      <div class="forecast-card">
+        <h3><i class="fa-solid fa-calendar-days"></i> Prévisions Détaillées</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mois</th>
+                <th>CA Réel</th>
+                <th>CA Prévu</th>
+                <th>Borne basse</th>
+                <th>Borne haute</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of data.data" [class.forecast-row]="row.is_forecast">
+                <td class="date-cell">{{ row.label }}</td>
+                <td>{{ row.actual !== null ? formatVal(row.actual) : '—' }}</td>
+                <td class="pred-val">{{ formatVal(row.predicted) }}</td>
+                <td class="muted">{{ row.lower !== null ? formatVal(row.lower) : '—' }}</td>
+                <td class="muted">{{ row.upper !== null ? formatVal(row.upper) : '—' }}</td>
+                <td>
+                  <span class="status-pill" [class.forecast]="row.is_forecast">
+                    <ng-container *ngIf="row.is_forecast"><i class="fa-solid fa-chart-line"></i> Prévision</ng-container>
+                    <ng-container *ngIf="!row.is_forecast"><i class="fa-solid fa-circle-check"></i> Réel</ng-container>
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="products-card" *ngIf="topProducts.length">
+        <h3><i class="fa-solid fa-trophy"></i> Top Produits — Prévision</h3>
+        <div class="product-list">
+          <div class="product-item" *ngFor="let p of topProducts; let i = index">
+            <div class="product-rank">#{{ i+1 }}</div>
+            <div class="product-info">
+              <div class="product-name">{{ p.produit }}</div>
+              <div class="product-sub">CA historique : {{ formatVal(p.ca_historique) }} TND</div>
+            </div>
+            <div class="product-pred">
+              <div class="pred-amount">{{ formatVal(p.prediction_next_month) }}</div>
+              <div class="pred-lbl">Mois prochain</div>
+            </div>
+            <div class="product-trend" [class.up]="p.tendance==='hausse'" [class.down]="p.tendance==='baisse'">
+              {{ p.tendance === 'hausse' ? '↗' : '↘' }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+

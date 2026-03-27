@@ -1,0 +1,93 @@
+<div class="tab-content">
+
+  <div class="section-intro">
+    <div class="intro-icon"><i class="fa-solid fa-earth-africa"></i></div>
+    <div>
+      <div class="intro-title">Tendances marché en temps réel</div>
+      <div class="intro-sub">Ollama analyse le marché tunisien et compare avec ton catalogue</div>
+    </div>
+    <button class="refresh-btn" (click)="loadTendances()" [disabled]="tendancesLoading">
+      <span *ngIf="!tendancesLoading"><i class="fa-solid fa-rotate"></i> Actualiser</span>
+      <span *ngIf="tendancesLoading"><span class="spinner"></span> Recherche...</span>
+    </button>
+  </div>
+
+  <div class="loading-state" *ngIf="tendancesLoading">
+    <div class="loading-dots"><span></span><span></span><span></span></div>
+    <div class="loading-msg">Recherche des tendances du marché tunisien...</div>
+  </div>
+
+  <div class="error-banner" *ngIf="tendancesError">
+    <i class="fa-solid fa-triangle-exclamation"></i> {{ tendancesError }}
+  </div>
+
+  <div *ngIf="tendancesResult && !tendancesLoading">
+
+    <div class="two-col">
+      <div class="analysis-card green">
+        <div class="ac-title"><i class="fa-solid fa-arrow-trend-up"></i> Catégories en hausse</div>
+        <div class="tag-list">
+          <span class="tag up" *ngFor="let c of tendancesResult.categories_en_hausse">{{ c }}</span>
+        </div>
+      </div>
+      <div class="analysis-card orange">
+        <div class="ac-title"><i class="fa-solid fa-arrow-trend-down"></i> Catégories en baisse</div>
+        <div class="tag-list">
+          <span class="tag down" *ngFor="let c of tendancesResult.categories_en_baisse">{{ c }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title"><i class="fa-solid fa-fire"></i> Tendances globales</div>
+    <div class="tendances-grid">
+      <div class="tendance-card" *ngFor="let t of tendancesResult.tendances_globales">
+        <div class="tendance-header">
+          <div class="tendance-name">{{ t.tendance }}</div>
+          <div class="tendance-score">
+            <div class="score-mini-bar">
+              <div class="score-mini-fill" [style.width.%]="t.score_opportunite * 10"></div>
+            </div>
+            <span>{{ t.score_opportunite }}/10</span>
+          </div>
+        </div>
+        <div class="tendance-desc">{{ t.description }}</div>
+        <div class="tendance-opp">
+          <span class="opp-label"><i class="fa-solid fa-lightbulb"></i></span>{{ t.opportunite }}
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title"><i class="fa-solid fa-calendar-days"></i> Événements &amp; saisonnalité</div>
+    <div class="events-list">
+      <div class="event-card" *ngFor="let e of tendancesResult.evenements_a_venir">
+        <div class="event-date">{{ e.date_approx }}</div>
+        <div class="event-body">
+          <div class="event-name">{{ e.evenement }}</div>
+          <div class="event-products">
+            <span *ngFor="let p of e.produits_recommandes" class="event-tag">{{ p }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="insight-icon"><i class="fa-solid fa-chart-bar"></i></div>
+      <div>
+        <div class="insight-title">Analyse vs ton catalogue</div>
+        <div class="insight-text">{{ tendancesResult.analyse_vs_catalogue }}</div>
+      </div>
+    </div>
+
+    <div class="reco-card">
+      <div class="reco-title"><i class="fa-solid fa-bolt"></i> Actions immédiates</div>
+      <div class="reco-list">
+        <div class="reco-item" *ngFor="let a of tendancesResult.actions_immediates; let i = index">
+          <div class="reco-num">{{ i+1 }}</div>
+          <div>{{ a }}</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+

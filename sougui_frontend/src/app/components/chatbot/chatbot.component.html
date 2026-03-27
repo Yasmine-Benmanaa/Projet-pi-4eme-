@@ -1,0 +1,143 @@
+<div class="chat-page">
+
+  <!-- Sidebar -->
+  <aside class="chat-sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-icon"><i class="fa-solid fa-robot"></i></div>
+      <div>
+        <div class="sidebar-title">Assistant IA</div>
+        <div class="sidebar-sub">Ollama · llama3.2</div>
+      </div>
+    </div>
+
+    <div class="section-label">Questions suggérées</div>
+    <div class="suggestions">
+      <button class="suggestion" *ngFor="let s of suggestions" (click)="useSuggestion(s)">
+        <span class="suggestion-arrow">›</span>
+        {{ s }}
+      </button>
+    </div>
+
+    <div class="section-label" style="margin-top:1.5rem">Capacités analytiques</div>
+    <div class="capabilities">
+      <div class="capability" *ngFor="let c of capabilities">
+        <div class="cap-dot" [style.background]="c.color"></div>
+        <span>{{ c.label }}</span>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="footer-badge">
+        <span><i class="fa-solid fa-database"></i></span>
+        <span>SOUGUI-DW · PostgreSQL</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Chat Main -->
+  <div class="chat-main">
+
+    <!-- Header -->
+    <div class="chat-header">
+      <div class="chat-avatar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+          <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+        </svg>
+      </div>
+      <div>
+        <div class="chat-title">Assistant Décisionnel IA — Sougui.TN</div>
+        <div class="chat-subtitle">Posez vos questions en français · SQL généré automatiquement · Données réelles</div>
+      </div>
+      <div class="header-status">
+        <span class="status-pill">
+          <span class="status-dot"></span> En ligne
+        </span>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages" #messagesContainer>
+
+      <!-- Welcome -->
+      <div class="welcome" *ngIf="messages.length === 0">
+        <div class="welcome-logo">◈</div>
+        <h2>Bonjour, Malek ! <i class="fa-solid fa-hand"></i></h2>
+        <p>Je suis votre assistant BI connecté au Data Warehouse de <strong>Sougui.TN</strong>. Posez-moi une question sur vos ventes, commandes, livraisons ou réclamations.</p>
+        <div class="welcome-chips">
+          <span class="chip" *ngFor="let s of suggestions.slice(0,3)" (click)="useSuggestion(s)">{{ s }}</span>
+        </div>
+      </div>
+
+      <div *ngFor="let m of messages" class="message" [class]="m.role">
+        <div class="msg-avatar" *ngIf="m.role === 'assistant'">◈</div>
+        <div class="msg-bubble" *ngIf="m.role === 'user'">{{ m.text }}</div>
+
+        <div class="msg-content" *ngIf="m.role === 'assistant'">
+          <div class="msg-loading" *ngIf="m.loading">
+            <span></span><span></span><span></span>
+            <small>Génération SQL en cours...</small>
+          </div>
+          <div class="msg-error" *ngIf="m.error && !m.loading"><i class="fa-solid fa-triangle-exclamation"></i> {{ m.error }}</div>
+
+          <div *ngIf="!m.loading">
+            <div class="msg-text">{{ m.text }}</div>
+
+            <div class="msg-sql" *ngIf="m.sql">
+              <div class="sql-header">
+                <span class="sql-label">SQL GÉNÉRÉ</span>
+                <span class="sql-badge">PostgreSQL</span>
+              </div>
+              <pre>{{ m.sql }}</pre>
+            </div>
+
+            <div class="msg-table" *ngIf="m.data && m.data.length > 0">
+              <div class="table-header">
+                <span>Résultats</span>
+                <span class="table-count">{{ m.data.length }} ligne{{ m.data.length > 1 ? 's' : '' }}</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th *ngFor="let col of getColumns(m.data)">{{ col }}</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let row of m.data.slice(0, 10)">
+                      <td *ngFor="let col of getColumns(m.data)">{{ row[col] }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-more" *ngIf="m.data.length > 10">+ {{ m.data.length - 10 }} lignes non affichées</div>
+            </div>
+
+            <div class="msg-recommendation" *ngIf="m.recommendation">
+              <div class="rec-header"><i class="fa-solid fa-lightbulb"></i> Recommandation</div>
+              <p>{{ m.recommendation }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <div class="chat-input-area">
+      <div class="input-wrapper">
+        <textarea
+          [(ngModel)]="inputText"
+          placeholder="Posez une question sur vos données... ex: Quel est le CA total par catégorie ?"
+          (keydown.enter)="onEnter($event)"
+          [disabled]="isLoading"
+          rows="1">
+        </textarea>
+        <button class="send-btn" (click)="send()" [disabled]="!inputText.trim() || isLoading">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">Appuyez sur Entrée pour envoyer · Shift+Entrée pour un saut de ligne</div>
+    </div>
+  </div>
+</div>
+

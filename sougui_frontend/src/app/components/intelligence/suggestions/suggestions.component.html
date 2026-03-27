@@ -1,0 +1,79 @@
+<div class="tab-content">
+
+  <div class="section-intro">
+    <div class="intro-icon"><i class="fa-solid fa-lightbulb"></i></div>
+    <div>
+      <div class="intro-title">Nouveaux produits à lancer</div>
+      <div class="intro-sub">Basé sur les gaps de ton catalogue et les tendances marché</div>
+    </div>
+    <button class="refresh-btn" (click)="loadSuggestions()" [disabled]="suggestionsLoading">
+      <span *ngIf="!suggestionsLoading"><i class="fa-solid fa-rotate"></i> Regénérer</span>
+      <span *ngIf="suggestionsLoading"><span class="spinner"></span> Analyse...</span>
+    </button>
+  </div>
+
+  <div class="loading-state" *ngIf="suggestionsLoading">
+    <div class="loading-dots"><span></span><span></span><span></span></div>
+    <div class="loading-msg">Analyse du catalogue et identification des opportunités...</div>
+  </div>
+
+  <div class="error-banner" *ngIf="suggestionsError">
+    <i class="fa-solid fa-triangle-exclamation"></i> {{ suggestionsError }}
+  </div>
+
+  <div *ngIf="suggestionsResult && !suggestionsLoading">
+
+    <div class="insight-box">
+      <div class="insight-icon"><i class="fa-solid fa-bullseye"></i></div>
+      <div>
+        <div class="insight-title">Résumé stratégique</div>
+        <div class="insight-text">{{ suggestionsResult.resume_strategique }}</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="stat-mini-card teal">
+        <div class="smc-label">Catégorie prioritaire</div>
+        <div class="smc-value">{{ suggestionsResult.categorie_prioritaire }}</div>
+      </div>
+      <div class="stat-mini-card coral">
+        <div class="smc-label">Gap identifié</div>
+        <div class="smc-value">{{ suggestionsResult.gap_identifie }}</div>
+      </div>
+    </div>
+
+    <div class="section-title"><i class="fa-solid fa-rocket"></i> Top 5 produits à lancer</div>
+    <div class="suggestions-list">
+      <div class="suggestion-card" *ngFor="let s of suggestionsResult.suggestions">
+        <div class="sug-rank">{{ s.rang }}</div>
+        <div class="sug-body">
+          <div class="sug-header">
+            <div class="sug-name">{{ s.nom_produit }}</div>
+            <div class="sug-meta">
+              <span class="sug-cat">{{ s.categorie }}</span>
+              <span [class]="'effort-' + s.effort_lancement">{{ s.effort_lancement }}</span>
+              <span class="sug-season">{{ s.saisonnalite }}</span>
+            </div>
+          </div>
+          <div class="sug-desc">{{ s.description }}</div>
+          <div class="sug-why">{{ s.pourquoi }}</div>
+          <div class="sug-footer">
+            <div class="sug-price">{{ s.prix_cible }} TND</div>
+            <div class="sug-score-wrap">
+              <span class="sug-score-label">Potentiel</span>
+              <div class="score-mini-bar wide">
+                <div class="score-mini-fill"
+                     [style.width.%]="s.score_potentiel"
+                     [style.background]="getScoreColor(s.score_potentiel)"></div>
+              </div>
+              <span [style.color]="getScoreColor(s.score_potentiel)">{{ s.score_potentiel }}/100</span>
+            </div>
+            <div class="sug-target"><i class="fa-solid fa-user"></i> {{ s.public_cible }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
