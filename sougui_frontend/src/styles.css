@@ -24,6 +24,42 @@
   --shadow-lg:   0 8px 40px rgba(43,48,128,0.16);
 }
 
+/* ── Dark Mode ──────────────────────────────────────────────── */
+[data-theme="dark"] {
+  --bg:        #0f1117;
+  --card-bg:   #1a1f2e;
+  --white:     #1a1f2e;
+  --border:    rgba(255, 255, 255, 0.08);
+  --shadow:    0 4px 24px rgba(0,0,0,0.40);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,0.55);
+  --text-dark: #e2e8f0;
+  --text-body: #a0aec0;
+  --gray-light: #13171f;
+  --gray:       #718096;
+  --navy:       #7b8cde;
+  --navy-dark:  #a0adf0;
+}
+
+/* ── Toggle buttons (theme & lang) ─────────────────────────── */
+.toggle-btn {
+  display: flex; align-items: center; gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 20px;
+  color: rgba(255,255,255,0.80);
+  font-size: 0.78rem; font-weight: 700;
+  cursor: pointer; transition: all 0.2s;
+  font-family: 'Nunito', sans-serif;
+  letter-spacing: 0.5px;
+}
+.toggle-btn:hover {
+  background: rgba(255,255,255,0.15);
+  color: #fff;
+  border-color: var(--teal);
+}
+.toggle-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {

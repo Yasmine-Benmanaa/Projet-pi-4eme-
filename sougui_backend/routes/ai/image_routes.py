@@ -145,8 +145,13 @@ Contexte de notre catalogue (prix_moyen à utiliser comme référence) :
                      current_app.config.get("OLLAMA_URL", "http://localhost:11434"))
         return jsonify({"error": "Ollama n'est pas disponible. Vérifiez qu'il est lancé (ollama serve)."}), 503
     except requests.exceptions.HTTPError as e:
-        logger.error("Ollama HTTP error: %s", e)
-        return jsonify({"error": f"Erreur Ollama: {e}"}), 500
+        body = ""
+        try:
+            body = e.response.text[:300]
+        except Exception:
+            pass
+        logger.error("Ollama HTTP error: %s — body: %s", e, body)
+        return jsonify({"error": f"Erreur Ollama ({e.response.status_code}): {body or str(e)}"}), 500
     except Exception as e:
         logger.exception("Unexpected error in analyse_image")
         return jsonify({"error": str(e)}), 500

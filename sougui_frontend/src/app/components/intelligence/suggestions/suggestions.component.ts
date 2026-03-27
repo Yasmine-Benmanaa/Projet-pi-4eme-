@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Component({
   selector: 'app-suggestions',
@@ -15,7 +16,7 @@ export class SuggestionsComponent implements OnInit {
   suggestionsResult: any = null;
   suggestionsError: string | null = null;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, public theme: ThemeService) {}
 
   ngOnInit() { this.loadSuggestions(); }
 
@@ -27,7 +28,7 @@ export class SuggestionsComponent implements OnInit {
     this.api.getSuggestions().subscribe({
       next: (res) => { this.suggestionsResult = res; this.suggestionsLoading = false; },
       error: (err) => {
-        this.suggestionsError   = err.error?.error || 'Erreur lors de la génération des suggestions.';
+        this.suggestionsError   = err.error?.error || this.theme.t('ia.sug.error_default');
         this.suggestionsLoading = false;
       }
     });

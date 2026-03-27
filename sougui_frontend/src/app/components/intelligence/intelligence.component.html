@@ -5,13 +5,13 @@
     <div class="header-left">
       <div class="header-icon"><i class="fa-solid fa-brain"></i></div>
       <div>
-        <h1>Intelligence IA</h1>
-        <p>Analyse d'image · Tendances marché · Suggestions produits</p>
+        <h1>{{ theme.t('ia.title') }}</h1>
+        <p>{{ theme.t('ia.subtitle') }}</p>
       </div>
     </div>
     <div class="powered-badge">
       <span class="badge-dot"></span>
-      Propulsé par Ollama · LLaVA
+      {{ theme.t('ia.powered') }}
     </div>
   </div>
 
@@ -19,15 +19,15 @@
   <div class="tabs">
     <button class="tab" [class.active]="activeTab==='image'" (click)="setTab('image')">
       <span class="tab-icon"><i class="fa-solid fa-camera"></i></span>
-      Analyse Image
+      {{ theme.t('ia.tab.image') }}
     </button>
     <button class="tab" [class.active]="activeTab==='tendances'" (click)="setTab('tendances')">
       <span class="tab-icon"><i class="fa-solid fa-earth-africa"></i></span>
-      Tendances Marché
+      {{ theme.t('ia.tab.trends') }}
     </button>
     <button class="tab" [class.active]="activeTab==='suggestions'" (click)="setTab('suggestions')">
       <span class="tab-icon"><i class="fa-solid fa-lightbulb"></i></span>
-      Nouvelles Idées
+      {{ theme.t('ia.tab.ideas') }}
     </button>
   </div>
 

@@ -2,6 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiService } from '../../services/api.service';
+import { ThemeService } from '../../services/theme.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -27,7 +28,7 @@ export class DashboardComponent implements OnInit {
     '&autoAuth=true' +
     '&ctid=604f1a96-cbe8-43f8-abbf-f8eaf5d85730';
 
-  constructor(private sanitizer: DomSanitizer, private api: ApiService) {
+  constructor(private sanitizer: DomSanitizer, private api: ApiService, public theme: ThemeService) {
     this.embedUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.EMBED_URL);
   }
 

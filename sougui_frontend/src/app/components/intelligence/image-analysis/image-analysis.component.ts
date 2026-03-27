@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../services/api.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Component({
   selector: 'app-image-analysis',
@@ -20,7 +21,7 @@ export class ImageAnalysisComponent {
   imageError: string | null = null;
   nomProduit: string = '';
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, public theme: ThemeService) {}
 
   onDragOver(e: DragEvent) {
     e.preventDefault();
@@ -57,7 +58,7 @@ export class ImageAnalysisComponent {
     this.api.analyseImage(this.selectedFile, this.nomProduit).subscribe({
       next: (res) => { this.imageResult = res; this.imageLoading = false; },
       error: (err) => {
-        this.imageError   = err.error?.error || "Erreur lors de l'analyse. Vérifiez qu'Ollama est lancé avec le modèle llava (ollama serve).";
+        this.imageError   = err.error?.error || this.theme.t('ia.image.error_default');
         this.imageLoading = false;
       }
     });

@@ -3,18 +3,18 @@
   <div class="section-intro">
     <div class="intro-icon"><i class="fa-solid fa-lightbulb"></i></div>
     <div>
-      <div class="intro-title">Nouveaux produits à lancer</div>
-      <div class="intro-sub">Basé sur les gaps de ton catalogue et les tendances marché</div>
+      <div class="intro-title">{{ theme.t('ia.sug.title') }}</div>
+      <div class="intro-sub">{{ theme.t('ia.sug.sub') }}</div>
     </div>
     <button class="refresh-btn" (click)="loadSuggestions()" [disabled]="suggestionsLoading">
-      <span *ngIf="!suggestionsLoading"><i class="fa-solid fa-rotate"></i> Regénérer</span>
-      <span *ngIf="suggestionsLoading"><span class="spinner"></span> Analyse...</span>
+      <span *ngIf="!suggestionsLoading"><i class="fa-solid fa-rotate"></i> {{ theme.t('ia.sug.regenerate') }}</span>
+      <span *ngIf="suggestionsLoading"><span class="spinner"></span> {{ theme.t('ia.sug.analysing') }}</span>
     </button>
   </div>
 
   <div class="loading-state" *ngIf="suggestionsLoading">
     <div class="loading-dots"><span></span><span></span><span></span></div>
-    <div class="loading-msg">Analyse du catalogue et identification des opportunités...</div>
+    <div class="loading-msg">{{ theme.t('ia.sug.loading') }}</div>
   </div>
 
   <div class="error-banner" *ngIf="suggestionsError">
@@ -26,23 +26,23 @@
     <div class="insight-box">
       <div class="insight-icon"><i class="fa-solid fa-bullseye"></i></div>
       <div>
-        <div class="insight-title">Résumé stratégique</div>
+        <div class="insight-title">{{ theme.t('ia.sug.strategic') }}</div>
         <div class="insight-text">{{ suggestionsResult.resume_strategique }}</div>
       </div>
     </div>
 
     <div class="two-col">
       <div class="stat-mini-card teal">
-        <div class="smc-label">Catégorie prioritaire</div>
+        <div class="smc-label">{{ theme.t('ia.sug.priority_cat') }}</div>
         <div class="smc-value">{{ suggestionsResult.categorie_prioritaire }}</div>
       </div>
       <div class="stat-mini-card coral">
-        <div class="smc-label">Gap identifié</div>
+        <div class="smc-label">{{ theme.t('ia.sug.gap') }}</div>
         <div class="smc-value">{{ suggestionsResult.gap_identifie }}</div>
       </div>
     </div>
 
-    <div class="section-title"><i class="fa-solid fa-rocket"></i> Top 5 produits à lancer</div>
+    <div class="section-title"><i class="fa-solid fa-rocket"></i> {{ theme.t('ia.sug.top5') }}</div>
     <div class="suggestions-list">
       <div class="suggestion-card" *ngFor="let s of suggestionsResult.suggestions">
         <div class="sug-rank">{{ s.rang }}</div>
@@ -60,7 +60,7 @@
           <div class="sug-footer">
             <div class="sug-price">{{ s.prix_cible | number:'1.0-3' }} TND</div>
             <div class="sug-score-wrap">
-              <span class="sug-score-label">Potentiel</span>
+              <span class="sug-score-label">{{ theme.t('ia.sug.potential') }}</span>
               <div class="score-mini-bar wide">
                 <div class="score-mini-fill"
                      [style.width.%]="s.score_potentiel"

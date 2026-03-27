@@ -148,7 +148,7 @@ textarea {
   color: var(--text-dark); padding: 0.85rem 1.1rem; font-size: 0.88rem; resize: none; outline: none;
   font-family: 'Nunito', sans-serif; line-height: 1.5; transition: border-color 0.2s;
 }
-textarea:focus { border-color: var(--navy); background: #fff; }
+textarea:focus { border-color: var(--navy); background: var(--card-bg); }
 textarea::placeholder { color: var(--gray); }
 textarea:disabled { opacity: 0.5; }
 .send-btn {
@@ -162,4 +162,29 @@ textarea:disabled { opacity: 0.5; }
 .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .table-more { padding: 0.45rem 1rem; font-size: 0.72rem; color: var(--gray); border-top: 1px solid var(--border); background: rgba(30,42,120,0.02); text-align: center; }
 .input-hint { font-size: 0.7rem; color: var(--gray); margin-top: 0.5rem; text-align: center; }
+
+/* ── Dark mode overrides ──────────────────────────────────────── */
+:host-context([data-theme="dark"]) .chat-sidebar {
+  background: #13171f; border-right-color: var(--border);
+}
+:host-context([data-theme="dark"]) .chat-title,
+:host-context([data-theme="dark"]) .welcome h2,
+:host-context([data-theme="dark"]) .table-header {
+  color: var(--text-dark);
+}
+:host-context([data-theme="dark"]) th {
+  background: rgba(255,255,255,0.04); color: var(--text-dark);
+}
+:host-context([data-theme="dark"]) .chip {
+  background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); color: var(--text-dark);
+}
+:host-context([data-theme="dark"]) .chip:hover {
+  background: var(--navy); color: #fff;
+}
+:host-context([data-theme="dark"]) .table-more {
+  background: rgba(255,255,255,0.02);
+}
+:host-context([data-theme="dark"]) tr:hover td {
+  background: rgba(255,255,255,0.04);
+}
 

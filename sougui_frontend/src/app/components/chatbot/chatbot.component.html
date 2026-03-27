@@ -5,12 +5,12 @@
     <div class="sidebar-header">
       <div class="sidebar-icon"><i class="fa-solid fa-robot"></i></div>
       <div>
-        <div class="sidebar-title">Assistant IA</div>
-        <div class="sidebar-sub">Ollama · llama3.2</div>
+        <div class="sidebar-title">{{ theme.t('chat.title') }}</div>
+        <div class="sidebar-sub">{{ theme.t('chat.sub') }}</div>
       </div>
     </div>
 
-    <div class="section-label">Questions suggérées</div>
+    <div class="section-label">{{ theme.t('chat.suggestions') }}</div>
     <div class="suggestions">
       <button class="suggestion" *ngFor="let s of suggestions" (click)="useSuggestion(s)">
         <span class="suggestion-arrow">›</span>
@@ -18,7 +18,7 @@
       </button>
     </div>
 
-    <div class="section-label" style="margin-top:1.5rem">Capacités analytiques</div>
+    <div class="section-label" style="margin-top:1.5rem">{{ theme.t('chat.capabilities') }}</div>
     <div class="capabilities">
       <div class="capability" *ngFor="let c of capabilities">
         <div class="cap-dot" [style.background]="c.color"></div>
@@ -45,12 +45,12 @@
         </svg>
       </div>
       <div>
-        <div class="chat-title">Assistant Décisionnel IA — Sougui.TN</div>
-        <div class="chat-subtitle">Posez vos questions en français · SQL généré automatiquement · Données réelles</div>
+        <div class="chat-title">{{ theme.t('chat.header.title') }}</div>
+        <div class="chat-subtitle">{{ theme.t('chat.header.sub') }}</div>
       </div>
       <div class="header-status">
         <span class="status-pill">
-          <span class="status-dot"></span> En ligne
+          <span class="status-dot"></span> {{ theme.t('chat.status') }}
         </span>
       </div>
     </div>
@@ -61,8 +61,8 @@
       <!-- Welcome -->
       <div class="welcome" *ngIf="messages.length === 0">
         <div class="welcome-logo">◈</div>
-        <h2>Bonjour ! <i class="fa-solid fa-hand"></i></h2>
-        <p>Je suis votre assistant BI connecté au Data Warehouse de <strong>Sougui.TN</strong>. Posez-moi une question sur vos ventes, commandes, livraisons ou réclamations.</p>
+        <h2>{{ theme.t('chat.welcome.hi') }} <i class="fa-solid fa-hand"></i></h2>
+        <p>{{ theme.t('chat.welcome.text') }}</p>
         <div class="welcome-chips">
           <span class="chip" *ngFor="let s of suggestions.slice(0,3)" (click)="useSuggestion(s)">{{ s }}</span>
         </div>
@@ -75,25 +75,29 @@
         <div class="msg-content" *ngIf="m.role === 'assistant'">
           <div class="msg-loading" *ngIf="m.loading">
             <span></span><span></span><span></span>
-            <small>Génération SQL en cours...</small>
+            <small>{{ theme.t('chat.loading') }}</small>
           </div>
           <div class="msg-error" *ngIf="m.error && !m.loading"><i class="fa-solid fa-triangle-exclamation"></i> {{ m.error }}</div>
 
           <div *ngIf="!m.loading">
-            <div class="msg-text">{{ m.text }}</div>
 
-            <div class="msg-sql" *ngIf="m.sql">
-              <div class="sql-header">
-                <span class="sql-label">SQL GÉNÉRÉ</span>
+            <!-- Interprétation : affichée seulement quand pas de données -->
+            <div class="msg-text" *ngIf="!m.data || m.data.length === 0">{{ m.text }}</div>
+
+            <!-- SQL collapsible -->
+            <details class="msg-sql" *ngIf="m.sql">
+              <summary class="sql-header">
+                <span class="sql-label"><i class="fa-solid fa-code"></i> {{ theme.t('chat.sql.label') }}</span>
                 <span class="sql-badge">PostgreSQL</span>
-              </div>
+              </summary>
               <pre>{{ m.sql }}</pre>
-            </div>
+            </details>
 
+            <!-- Tableau de résultats -->
             <div class="msg-table" *ngIf="m.data && m.data.length > 0">
               <div class="table-header">
-                <span>Résultats</span>
-                <span class="table-count">{{ m.data.length }} ligne{{ m.data.length > 1 ? 's' : '' }}</span>
+                <span><i class="fa-solid fa-table"></i> {{ theme.t('chat.results') }}</span>
+                <span class="table-count">{{ m.data.length }} {{ m.data.length > 1 ? theme.t('chat.lines') : theme.t('chat.line') }}</span>
               </div>
               <div class="table-wrap">
                 <table>
@@ -102,16 +106,21 @@
                   </thead>
                   <tbody>
                     <tr *ngFor="let row of m.data.slice(0, 10)">
-                      <td *ngFor="let col of getColumns(m.data)">{{ row[col] }}</td>
+                      <td *ngFor="let col of getColumns(m.data)" [class.cell-numeric]="isNumericCol(col)">
+                        {{ formatCellValue(col, row[col]) }}
+                      </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-              <div class="table-more" *ngIf="m.data.length > 10">+ {{ m.data.length - 10 }} lignes non affichées</div>
+              <div class="table-more" *ngIf="m.data.length > 10">
+                <i class="fa-solid fa-ellipsis"></i> {{ m.data.length - 10 }} {{ theme.t('chat.more_rows') }}
+              </div>
             </div>
 
+            <!-- Recommandation -->
             <div class="msg-recommendation" *ngIf="m.recommendation">
-              <div class="rec-header"><i class="fa-solid fa-lightbulb"></i> Recommandation</div>
+              <div class="rec-header"><i class="fa-solid fa-lightbulb"></i> {{ theme.t('chat.rec.header') }}</div>
               <p>{{ m.recommendation }}</p>
             </div>
           </div>
@@ -124,7 +133,7 @@
       <div class="input-wrapper">
         <textarea
           [(ngModel)]="inputText"
-          placeholder="Posez une question sur vos données... ex: Quel est le CA total par catégorie ?"
+          [placeholder]="theme.t('chat.placeholder')"
           (keydown.enter)="onEnter($event)"
           [disabled]="isLoading"
           rows="1">
@@ -136,7 +145,7 @@
           </svg>
         </button>
       </div>
-      <div class="input-hint">Appuyez sur Entrée pour envoyer · Shift+Entrée pour un saut de ligne</div>
+      <div class="input-hint">{{ theme.t('chat.hint') }}</div>
     </div>
   </div>
 </div>

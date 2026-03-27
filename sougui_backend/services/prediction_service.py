@@ -3,59 +3,6 @@ import numpy as np
 from config.database import query_df
 
 
-def get_tunisian_holidays_from_db() -> pd.DataFrame:
-    """
-    Charge les fêtes et événements directement depuis dim_ext_event.
-    Filtre uniquement les types 'fete', 'festival', 'evenement'.
-    """
-    df = query_df("""
-        SELECT
-            name  AS holiday,
-            date  AS ds,
-            type
-        FROM dim_ext_event
-        WHERE date IS NOT NULL
-          AND type IN ('fete', 'festival', 'evenement')
-        ORDER BY date
-    """)
-
-    if df.empty:
-        return pd.DataFrame(columns=["holiday", "ds", "lower_window", "upper_window"])
-
-    df["ds"] = pd.to_datetime(df["ds"], errors="coerce")
-    df = df.dropna(subset=["ds"])
-
-    # Fenêtres d'impact selon le type
-    def get_windows(row):
-        if row["type"] == "fete":
-            return pd.Series({"lower_window": -3, "upper_window": 3})
-        elif row["type"] == "festival":
-            return pd.Series({"lower_window": -7, "upper_window": 7})
-        else:  # evenement
-            return pd.Series({"lower_window": -2, "upper_window": 2})
-
-    windows = df.apply(get_windows, axis=1)
-    df = pd.concat([df[["holiday", "ds"]], windows], axis=1)
-
-    # Ajouter Ramadan manuellement (non présent avec fenêtre 30j)
-    ramadan = pd.DataFrame([
-        {"holiday": "Ramadan", "ds": pd.Timestamp("2023-03-23"), "lower_window": 0, "upper_window": 30},
-        {"holiday": "Ramadan", "ds": pd.Timestamp("2024-03-11"), "lower_window": 0, "upper_window": 30},
-        {"holiday": "Ramadan", "ds": pd.Timestamp("2025-03-01"), "lower_window": 0, "upper_window": 30},
-        {"holiday": "Ramadan", "ds": pd.Timestamp("2026-02-18"), "lower_window": 0, "upper_window": 30},
-    ])
-
-    # Black Friday
-    black_friday = pd.DataFrame([
-        {"holiday": "Black_Friday", "ds": pd.Timestamp("2023-11-24"), "lower_window": -3, "upper_window": 3},
-        {"holiday": "Black_Friday", "ds": pd.Timestamp("2024-11-29"), "lower_window": -3, "upper_window": 3},
-        {"holiday": "Black_Friday", "ds": pd.Timestamp("2025-11-28"), "lower_window": -3, "upper_window": 3},
-        {"holiday": "Black_Friday", "ds": pd.Timestamp("2026-11-27"), "lower_window": -3, "upper_window": 3},
-    ])
-
-    result = pd.concat([df, ramadan, black_friday], ignore_index=True)
-    return result
-
 
 def get_sales_history(months_back: int = 12) -> pd.DataFrame:
     df = query_df(f"""
@@ -74,57 +21,6 @@ def get_sales_history(months_back: int = 12) -> pd.DataFrame:
     df = df.sort_values(["annee", "mois"]).reset_index(drop=True)
     return df
 
-
-def predict_prophet(periods: int = 6, months_back: int = 12):
-    try:
-        from prophet import Prophet
-    except ImportError:
-        raise ImportError("prophet not installed. Run: conda install -c conda-forge prophet")
-
-    df = get_sales_history(months_back)
-    if df.empty:
-        raise ValueError("Aucune donnée dans fact_ventes")
-
-    df["ds"] = pd.to_datetime(
-        df["annee"].astype(str) + "-" + df["mois"].astype(str).str.zfill(2) + "-01"
-    )
-    df["y"] = df["ca_ht"].astype(float)
-
-    # Charger les fêtes depuis la DB
-    try:
-        holidays = get_tunisian_holidays_from_db()
-    except Exception:
-        holidays = None
-
-    model = Prophet(
-        holidays=holidays if (holidays is not None and not holidays.empty) else None,
-        yearly_seasonality=True,
-        weekly_seasonality=False,
-        daily_seasonality=False,
-        seasonality_mode="multiplicative",
-        holidays_prior_scale=15.0,
-        changepoint_prior_scale=0.1
-    )
-    model.fit(df[["ds", "y"]])
-
-    future = model.make_future_dataframe(periods=periods, freq="MS")
-    forecast = model.predict(future)
-
-    result = []
-    hist_map = dict(zip(df["ds"].dt.strftime("%Y-%m"), df["y"]))
-
-    for _, row in forecast.iterrows():
-        key = row["ds"].strftime("%Y-%m")
-        result.append({
-            "date":        key,
-            "label":       row["ds"].strftime("%b %Y"),
-            "actual":      round(hist_map[key], 2) if key in hist_map else None,
-            "predicted":   round(max(row["yhat"], 0), 2),
-            "lower":       round(max(row["yhat_lower"], 0), 2),
-            "upper":       round(max(row["yhat_upper"], 0), 2),
-            "is_forecast": key not in hist_map
-        })
-    return result
 
 
 def predict_arima(periods: int = 6, months_back: int = 12):
@@ -205,14 +101,9 @@ def _simple_ma(periods: int = 6, months_back: int = 12):
 
 
 def get_prediction(periods: int = 6, method: str = "auto", months_back: int = 12):
-    if method == "prophet":
-        return {"method": "Prophet + dim_ext_event", "data": predict_prophet(periods, months_back)}
     if method == "arima":
         return {"method": "ARIMA", "data": predict_arima(periods, months_back)}
-    try:
-        return {"method": "Prophet + dim_ext_event", "data": predict_prophet(periods, months_back)}
-    except Exception:
-        pass
+    # auto : ARIMA en priorité, Moving Average en fallback
     try:
         return {"method": "ARIMA", "data": predict_arima(periods, months_back)}
     except Exception:

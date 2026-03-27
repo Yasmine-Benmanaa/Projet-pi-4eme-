@@ -2,6 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
+import { ThemeService } from '../../services/theme.service';
 
 @Component({
   selector: 'app-prediction',
@@ -22,7 +23,7 @@ export class PredictionComponent implements OnInit, AfterViewInit {
   monthsBack = 12;
   private chart: any = null;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, public theme: ThemeService) {}
 
   ngOnInit() { this.loadPrediction(); }
   ngAfterViewInit() {}

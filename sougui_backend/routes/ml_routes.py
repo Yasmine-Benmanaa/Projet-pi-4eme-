@@ -9,7 +9,7 @@ def predict_ventes():
     """
     GET /api/ml/predict/ventes?periods=6&method=auto
     Returns monthly CA forecast.
-    method: auto | prophet | arima
+    method: auto | arima
     """
     periods = request.args.get("periods", 6, type=int)
     method  = request.args.get("method", "auto")
@@ -44,7 +44,7 @@ def predict_top_produits():
 def ml_status():
     """GET /api/ml/status — check which ML libraries are available."""
     libs = {}
-    for lib in ["prophet", "statsmodels", "sklearn", "numpy", "pandas"]:
+    for lib in ["statsmodels", "sklearn", "numpy", "pandas"]:
         try:
             __import__(lib)
             libs[lib] = "✅ installed"
