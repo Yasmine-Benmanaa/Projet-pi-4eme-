@@ -78,7 +78,7 @@ export class ApiService {
     return this.http.post(`${this.base}/ai/analyse-image`, form);
   }
 
-  /** Tendances marché tunisien en temps réel (Claude + web search) */
+  /** Tendances marché tunisien (llama3.2 via Ollama) */
   getTendances(): Observable<any> {
     return this.http.get(`${this.base}/ai/tendances`);
   }

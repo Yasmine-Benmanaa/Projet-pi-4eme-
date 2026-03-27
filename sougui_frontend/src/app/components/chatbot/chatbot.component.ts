@@ -26,7 +26,7 @@ interface Message {
           <div class="sidebar-icon">🤖</div>
           <div>
             <div class="sidebar-title">Assistant IA</div>
-            <div class="sidebar-sub">Groq · LLaMA 3.3 70B</div>
+            <div class="sidebar-sub">Ollama · llama3.2</div>
           </div>
         </div>
 

@@ -176,7 +176,7 @@ type Tab = 'image' | 'tendances' | 'suggestions';
         <div class="intro-icon">🌍</div>
         <div>
           <div class="intro-title">Tendances marché en temps réel</div>
-          <div class="intro-sub">Claude recherche sur le web et compare avec ton catalogue</div>
+          <div class="intro-sub">Ollama analyse le marché tunisien et compare avec ton catalogue</div>
         </div>
         <button class="refresh-btn" (click)="loadTendances()" [disabled]="tendancesLoading">
           <span *ngIf="!tendancesLoading">🔄 Actualiser</span>
