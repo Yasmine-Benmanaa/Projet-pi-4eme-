@@ -61,7 +61,7 @@
       <!-- Welcome -->
       <div class="welcome" *ngIf="messages.length === 0">
         <div class="welcome-logo">◈</div>
-        <h2>Bonjour, Malek ! <i class="fa-solid fa-hand"></i></h2>
+        <h2>Bonjour ! <i class="fa-solid fa-hand"></i></h2>
         <p>Je suis votre assistant BI connecté au Data Warehouse de <strong>Sougui.TN</strong>. Posez-moi une question sur vos ventes, commandes, livraisons ou réclamations.</p>
         <div class="welcome-chips">
           <span class="chip" *ngFor="let s of suggestions.slice(0,3)" (click)="useSuggestion(s)">{{ s }}</span>
@@ -98,7 +98,7 @@
               <div class="table-wrap">
                 <table>
                   <thead>
-                    <tr><th *ngFor="let col of getColumns(m.data)">{{ col }}</th></tr>
+                    <tr><th *ngFor="let col of getColumns(m.data)">{{ formatColumnName(col) }}</th></tr>
                   </thead>
                   <tbody>
                     <tr *ngFor="let row of m.data.slice(0, 10)">

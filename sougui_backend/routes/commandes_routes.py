@@ -8,20 +8,21 @@ commandes_bp = Blueprint("commandes", __name__)
 def volume():
     """
     GET /api/commandes/volume?year=2025
-    Number of orders per month.
+    Number of sales (ventes) per month, joined via dim_temp.
     """
     year = request.args.get("year", type=int)
-    year_filter = "AND YEAR(date_commande) = :year" if year else ""
+    year_filter = "AND t.yearr = :year" if year else ""
 
     df = query_df(f"""
         SELECT
-            MONTH(date_commande)     AS mois,
-            MONTHNAME(date_commande) AS mois_nom,
-            COUNT(*)                 AS nb_commandes
-        FROM FACT_COMMANDES
+            t.month       AS mois,
+            t.monthname   AS mois_nom,
+            COUNT(v.pk_vente) AS nb_commandes
+        FROM fact_ventes v
+        JOIN dim_temp t ON v.fk_date = t.pk_date
         WHERE 1=1 {year_filter}
-        GROUP BY mois, mois_nom
-        ORDER BY mois
+        GROUP BY t.month, t.monthname
+        ORDER BY t.month
     """, {"year": year} if year else {})
 
     return jsonify(df.to_dict(orient="records"))
@@ -31,23 +32,16 @@ def volume():
 def delais():
     """
     GET /api/commandes/delais
-    Average processing and delivery delays — key logistics KPIs.
+    Livraison stats: count and total revenue per delivery method.
     """
-    avg_traitement = query_scalar("""
-        SELECT AVG(DATEDIFF(date_traitement, date_commande))
-        FROM FACT_COMMANDES
-        WHERE date_traitement IS NOT NULL
-    """)
-
-    avg_livraison = query_scalar("""
-        SELECT AVG(DATEDIFF(date_livraison, date_expedition))
-        FROM FACT_LIVRAISONS
-        WHERE date_livraison IS NOT NULL
-    """)
+    nb_livraisons = query_scalar("SELECT COUNT(*) FROM fact_livraison")
+    total_revenue = query_scalar("SELECT COALESCE(SUM(total), 0) FROM fact_livraison")
+    avg_qty       = query_scalar("SELECT COALESCE(AVG(quantity), 0) FROM fact_livraison")
 
     return jsonify({
-        "delai_moyen_traitement_jours": round(avg_traitement or 0, 1),
-        "delai_moyen_livraison_jours":  round(avg_livraison  or 0, 1)
+        "nb_livraisons":              int(nb_livraisons or 0),
+        "revenu_total_livraisons":    round(float(total_revenue or 0), 2),
+        "quantite_moyenne_livraison": round(float(avg_qty or 0), 2),
     })
 
 
@@ -55,16 +49,17 @@ def delais():
 def reclamations():
     """
     GET /api/commandes/reclamations
-    Total complaints and returned quantities — triggers anomaly alerts.
+    Complaints count and returned quantities per month, from fact_reclamation.
     """
     df = query_df("""
         SELECT
-            MONTH(date_reclamation)     AS mois,
-            MONTHNAME(date_reclamation) AS mois_nom,
-            COUNT(*)                    AS nb_reclamations,
-            SUM(quantite_retournee)     AS qte_retournee
-        FROM FACT_RECLAMATIONS
-        GROUP BY mois, mois_nom
-        ORDER BY mois
+            t.month     AS mois,
+            t.monthname AS mois_nom,
+            COUNT(r.reclamation_pk) AS nb_reclamations,
+            SUM(r.quantite)         AS qte_retournee
+        FROM fact_reclamation r
+        JOIN dim_temp t ON r.fk_date = t.pk_date
+        GROUP BY t.month, t.monthname
+        ORDER BY t.month
     """)
     return jsonify(df.to_dict(orient="records"))

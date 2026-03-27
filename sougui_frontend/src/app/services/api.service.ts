@@ -72,9 +72,12 @@ export class ApiService {
   // ── IA Créative (nouveaux) ────────────────────────────────────────────────
 
   /** Upload une image produit et reçoit un score + analyse complète */
-  analyseImage(imageFile: File): Observable<any> {
+  analyseImage(imageFile: File, nomProduit?: string): Observable<any> {
     const form = new FormData();
     form.append('image', imageFile);
+    if (nomProduit && nomProduit.trim()) {
+      form.append('nom_produit', nomProduit.trim());
+    }
     return this.http.post(`${this.base}/ai/analyse-image`, form);
   }
 

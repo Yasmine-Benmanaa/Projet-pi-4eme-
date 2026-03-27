@@ -53,11 +53,14 @@ EXAMPLES — follow this exact format, no text outside the JSON:
 Q: Quel est le CA total ?
 A: {"sql": "SELECT ROUND(SUM(fact_ventes.montant_ttc)::numeric, 2) AS ca_total FROM fact_ventes", "interpretation": "Le chiffre d'affaires total TTC est de X TND.", "recommendation": "Comparez ce chiffre avec l objectif annuel pour evaluer la performance."}
 
+Q: Quel est le chiffre d'affaire pour chaque année ?
+A: {"sql": "SELECT dim_temp.yearr AS annee, ROUND(SUM(fact_ventes.montant_ttc)::numeric, 2) AS ca_annuel FROM fact_ventes JOIN dim_temp ON fact_ventes.fk_date = dim_temp.pk_date GROUP BY dim_temp.yearr ORDER BY dim_temp.yearr", "interpretation": "Voici le chiffre d affaires TTC par annee.", "recommendation": "Comparez la progression annuelle pour identifier les tendances de croissance."}
+
 Q: Quels produits dois-je promouvoir ?
 A: {"sql": "SELECT dim_produit.id_produit, dim_produit.nom, COUNT(fact_ventes.pk_vente) AS nb_ventes, ROUND(AVG(fact_ventes.montant_ttc)::numeric, 2) AS revenu_moyen FROM fact_ventes JOIN dim_produit ON fact_ventes.fk_produit = dim_produit.id_produit GROUP BY dim_produit.id_produit, dim_produit.nom ORDER BY nb_ventes DESC LIMIT 5", "interpretation": "Voici les 5 produits les plus vendus, ideaux a promouvoir en priorite.", "recommendation": "Concentrez vos campagnes sur ces 5 produits pour maximiser le retour sur investissement."}
 
 Q: Combien de commandes par mois ?
-A: {"sql": "SELECT dim_temp.monthname, COUNT(fact_ventes.pk_vente) AS nb_commandes FROM fact_ventes JOIN dim_temp ON fact_ventes.fk_date = dim_temp.pk_date GROUP BY dim_temp.monthname, dim_temp.month ORDER BY dim_temp.month", "interpretation": "Voici le nombre de commandes par mois.", "recommendation": "Identifiez les mois creux pour planifier des promotions ciblees."}
+A: {"sql": "SELECT dim_temp.monthname AS mois, dim_temp.month AS num_mois, COUNT(fact_ventes.pk_vente) AS nb_commandes FROM fact_ventes JOIN dim_temp ON fact_ventes.fk_date = dim_temp.pk_date GROUP BY dim_temp.monthname, dim_temp.month ORDER BY dim_temp.month", "interpretation": "Voici le nombre de commandes par mois.", "recommendation": "Identifiez les mois creux pour planifier des promotions ciblees."}
 """
 
 SYSTEM_PROMPT = f"""You are a BI assistant for Sougui.TN. You MUST respond with ONLY a raw JSON object — no markdown, no code fences, no explanation outside the JSON.
@@ -66,9 +69,14 @@ SYSTEM_PROMPT = f"""You are a BI assistant for Sougui.TN. You MUST respond with 
 
 SQL RULES:
 - Always use full table names — never undefined aliases
+- CRITICAL: Every column used in GROUP BY MUST also appear in the SELECT clause
+- When grouping by dim_temp.yearr, always SELECT dim_temp.yearr AS annee
+- When grouping by dim_temp.monthname, always SELECT dim_temp.monthname AS mois AND dim_temp.month AS num_mois
+- When grouping by dim_produit.nom, always SELECT dim_produit.nom
 - For promotion / top products questions: add LIMIT 5
 - For any list query: add LIMIT 10 unless user specifies otherwise
 - Use ROUND(...::numeric, 2) for monetary values
+- Always ORDER BY the grouping column(s) for time-series queries
 
 {FEW_SHOTS}
 

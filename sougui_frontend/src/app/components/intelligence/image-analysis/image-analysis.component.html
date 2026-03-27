@@ -25,6 +25,20 @@
       </div>
     </div>
 
+    <!-- Champ description produit -->
+    <div class="product-name-field">
+      <label class="field-label" for="nomProduit">
+        <i class="fa-solid fa-tag"></i> Nom / type du produit <span class="field-optional">(optionnel mais recommandé)</span>
+      </label>
+      <input id="nomProduit"
+             type="text"
+             class="product-name-input"
+             placeholder="Ex : Fouta de bain, Bougie parfumée, Vase en céramique..."
+             [(ngModel)]="nomProduit"
+             maxlength="120">
+      <div class="field-hint">Décrivez le produit pour que l'IA propose un prix plus précis.</div>
+    </div>
+
     <button class="analyse-btn"
             [disabled]="!selectedFile || imageLoading"
             (click)="analyseImage()">
@@ -67,8 +81,11 @@
             <span class="detail-value">{{ imageResult.categorie_suggeree }}</span>
           </div>
           <div class="detail-row">
-            <span class="detail-label">Prix recommandé</span>
-            <span class="detail-value highlight">{{ imageResult.prediction_ventes?.prix_recommande }} TND</span>
+            <span class="detail-label">Fourchette de prix</span>
+            <span class="detail-value highlight price-range">
+              {{ imageResult.prediction_ventes?.prix_min | number:'1.0-3' }} – {{ imageResult.prediction_ventes?.prix_max | number:'1.0-3' }}
+              <span class="price-currency">TND</span>
+            </span>
           </div>
           <div class="detail-row">
             <span class="detail-label">Ventes estimées</span>

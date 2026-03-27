@@ -58,7 +58,7 @@
           <div class="sug-desc">{{ s.description }}</div>
           <div class="sug-why">{{ s.pourquoi }}</div>
           <div class="sug-footer">
-            <div class="sug-price">{{ s.prix_cible }} TND</div>
+            <div class="sug-price">{{ s.prix_cible | number:'1.0-3' }} TND</div>
             <div class="sug-score-wrap">
               <span class="sug-score-label">Potentiel</span>
               <div class="score-mini-bar wide">

@@ -29,11 +29,11 @@ export class ChatbotComponent implements AfterViewChecked {
 
   suggestions = [
     'Quel est le CA total ?',
+    'Quel est le chiffre d\'affaire pour chaque année ?',
     'Quels sont les 5 produits les plus vendus ?',
     'Quel est le taux de marge moyen ?',
     'Combien de commandes par mois ?',
     'Quelle ville génère le plus de revenu ?',
-    'Quel est le délai moyen de livraison ?'
   ];
 
   capabilities = [
@@ -87,6 +87,42 @@ export class ChatbotComponent implements AfterViewChecked {
   getColumns(data: any[]): string[] {
     if (!data?.length) return [];
     return Object.keys(data[0]);
+  }
+
+  formatColumnName(col: string): string {
+    const map: Record<string, string> = {
+      yearr:          'Année',
+      annee:          'Année',
+      month:          'N° Mois',
+      num_mois:       'N° Mois',
+      monthname:      'Mois',
+      mois:           'Mois',
+      mois_nom:       'Mois',
+      dayname:        'Jour',
+      ca_total:       'CA Total (TND)',
+      ca_annuel:      'CA Annuel (TND)',
+      ca_annuelle:    'CA Annuel (TND)',
+      ca_ht:          'CA HT (TND)',
+      ca_ttc:         'CA TTC (TND)',
+      revenu_ht:      'Revenu HT (TND)',
+      revenu_moyen:   'Revenu Moyen (TND)',
+      montant_ht:     'Montant HT (TND)',
+      montant_ttc:    'Montant TTC (TND)',
+      nb_commandes:   'Nb Commandes',
+      nb_ventes:      'Nb Ventes',
+      nb_reclamations:'Nb Réclamations',
+      nb_livraisons:  'Nb Livraisons',
+      nom:            'Produit',
+      categorie:      'Catégorie',
+      prix:           'Prix (TND)',
+      rating:         'Note',
+      ville:          'Ville',
+      region:         'Région',
+      quantite:       'Quantité',
+      qte_retournee:  'Qté Retournée',
+      total:          'Total (TND)',
+    };
+    return map[col.toLowerCase()] ?? col.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
   }
 
   private scrollToBottom() {

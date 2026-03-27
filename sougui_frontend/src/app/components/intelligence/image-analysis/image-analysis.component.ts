@@ -1,11 +1,12 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../services/api.service';
 
 @Component({
   selector: 'app-image-analysis',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './image-analysis.component.html',
   styleUrl: './image-analysis.component.css'
 })
@@ -17,6 +18,7 @@ export class ImageAnalysisComponent {
   imageLoading = false;
   imageResult: any = null;
   imageError: string | null = null;
+  nomProduit: string = '';
 
   constructor(private api: ApiService) {}
 
@@ -52,7 +54,7 @@ export class ImageAnalysisComponent {
     this.imageError   = null;
     this.imageResult  = null;
 
-    this.api.analyseImage(this.selectedFile).subscribe({
+    this.api.analyseImage(this.selectedFile, this.nomProduit).subscribe({
       next: (res) => { this.imageResult = res; this.imageLoading = false; },
       error: (err) => {
         this.imageError   = err.error?.error || "Erreur lors de l'analyse. Vérifiez qu'Ollama est lancé avec le modèle llava (ollama serve).";
