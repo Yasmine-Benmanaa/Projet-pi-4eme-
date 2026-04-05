@@ -6,26 +6,20 @@ kpi_bp = Blueprint("kpis", __name__)
 @kpi_bp.route("/summary", methods=["GET"])
 def summary():
     try:
-        ca_ht    = query_scalar("SELECT COALESCE(SUM(montant_ht), 0) FROM fact_ventes")
-        ca_ttc   = query_scalar("SELECT COALESCE(SUM(montant_ttc), 0) FROM fact_ventes")
-        nb_orders= query_scalar("SELECT COUNT(*) FROM fact_ventes")
-        marge    = query_scalar("SELECT COALESCE(SUM(montant_ht - montant_tva), 0) FROM fact_ventes")
-        taux_marge = round((marge / ca_ht * 100), 2) if ca_ht else 0
-
-        def marge_label(t):
-            if t < 10:  return "rouge"
-            if t < 20:  return "jaune"
-            return "vert"
+        ca_ht          = query_scalar("SELECT COALESCE(SUM(montant_ht), 0) FROM fact_ventes")
+        ca_ttc         = query_scalar("SELECT COALESCE(SUM(montant_ttc), 0) FROM fact_ventes")
+        nb_orders      = query_scalar("SELECT COUNT(*) FROM fact_ventes")
+        qte_vendue     = query_scalar("SELECT COALESCE(SUM(quantity), 0) FROM fact_livraison")
+        nb_reclamations= query_scalar("SELECT COUNT(*) FROM fact_reclamation")
 
         return jsonify({
             "total_revenue_ht":  round(float(ca_ht), 2),
             "total_revenue_ttc": round(float(ca_ttc), 2),
             "nb_orders":         int(nb_orders),
-            "total_marge":       round(float(marge), 2),
-            "taux_marge_pct":    taux_marge,
+            "qte_vendue":        int(qte_vendue),
+            "nb_reclamations":   int(nb_reclamations),
             "kpi_status": {
-                "ca":    "vert",
-                "marge": marge_label(taux_marge)
+                "ca": "vert"
             }
         })
     except Exception as e:

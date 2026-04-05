@@ -61,27 +61,18 @@
       </div>
       <div class="kpi-divider"></div>
       <div class="kpi-item">
-        <div class="kpi-icon coral"><i class="fa-solid fa-money-bill"></i></div>
+        <div class="kpi-icon navy"><i class="fa-solid fa-box-open"></i></div>
         <div class="kpi-info">
-          <div class="kpi-val">{{ formatVal(kpis.total_revenue_ttc) }}</div>
-          <div class="kpi-lbl">{{ theme.t('dash.kpi.ca_ttc') }}</div>
+          <div class="kpi-val">{{ formatNb(kpis.qte_vendue) }}</div>
+          <div class="kpi-lbl">{{ theme.t('dash.kpi.qte_vendue') }}</div>
         </div>
-      </div>
-      <div class="kpi-divider"></div>
-      <div class="kpi-item" [class.kpi-alert]="kpis.kpi_status?.marge === 'rouge'">
-        <div class="kpi-icon navy"><i class="fa-solid fa-arrow-trend-up"></i></div>
-        <div class="kpi-info">
-          <div class="kpi-val">{{ kpis.taux_marge_pct }}%</div>
-          <div class="kpi-lbl">{{ theme.t('dash.kpi.margin_rate') }}</div>
-        </div>
-        <div class="kpi-badge" [class]="'badge-' + kpis.kpi_status?.marge">{{ kpis.kpi_status?.marge }}</div>
       </div>
       <div class="kpi-divider"></div>
       <div class="kpi-item">
-        <div class="kpi-icon purple"><i class="fa-solid fa-coins"></i></div>
+        <div class="kpi-icon purple"><i class="fa-solid fa-triangle-exclamation"></i></div>
         <div class="kpi-info">
-          <div class="kpi-val">{{ formatVal(kpis.total_marge) }}</div>
-          <div class="kpi-lbl">{{ theme.t('dash.kpi.total_margin') }}</div>
+          <div class="kpi-val">{{ formatNb(kpis.nb_reclamations) }}</div>
+          <div class="kpi-lbl">{{ theme.t('dash.kpi.nb_reclamations') }}</div>
         </div>
       </div>
     </ng-container>

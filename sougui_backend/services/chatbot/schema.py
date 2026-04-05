@@ -29,9 +29,12 @@ dim_mode_paiement (pk_modepaiement, modepaiement)
 dim_motif (pf_motif, motif)
 
 KPI definitions:
-  Total Revenue HT  = SUM(fact_ventes.montant_ht)
-  Total Revenue TTC = SUM(fact_ventes.montant_ttc)
-  Nb Orders         = COUNT(fact_ventes.pk_vente)
+  CA Total           = SUM(fact_ventes.montant_ht)   ← this IS the CA Total (the main revenue metric)
+  CA TTC             = SUM(fact_ventes.montant_ttc)  ← CA Total + taxes
+  TVA                = SUM(fact_ventes.montant_tva)
+  Nb Orders          = COUNT(fact_ventes.pk_vente)
+  IMPORTANT: When user asks for "CA total" or "chiffre d'affaires", use montant_ht (labeled as ca_total).
+             Always also return montant_ttc (labeled as ca_ttc) so the user sees both values.
 
 Joins:
   fact_ventes JOIN dim_temp ON fk_date = pk_date
