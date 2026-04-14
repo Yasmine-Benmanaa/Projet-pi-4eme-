@@ -9,7 +9,7 @@ def predict_ventes():
     """
     GET /api/ml/predict/ventes?periods=6&method=auto
     Returns monthly CA forecast.
-    method: auto | arima
+    method: auto | arima | moving_average | exp_smoothing
     """
     periods = request.args.get("periods", 6, type=int)
     method  = request.args.get("method", "auto")

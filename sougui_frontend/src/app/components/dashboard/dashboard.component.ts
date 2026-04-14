@@ -24,7 +24,7 @@ export class DashboardComponent implements OnInit {
 
   private readonly EMBED_URL =
     'https://app.powerbi.com/reportEmbed' +
-    '?reportId=9d356dd5-7082-4f23-89a1-83ffe9776831' +
+    '?reportId=7e3e66e7-8c9a-4849-a0c8-ff47470207b9' +
     '&autoAuth=true' +
     '&ctid=604f1a96-cbe8-43f8-abbf-f8eaf5d85730';
 

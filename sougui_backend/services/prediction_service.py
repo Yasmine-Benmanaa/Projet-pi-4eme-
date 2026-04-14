@@ -66,7 +66,8 @@ def predict_arima(periods: int = 6, months_back: int = 12):
     return result
 
 
-def _simple_ma(periods: int = 6, months_back: int = 12):
+def predict_moving_average(periods: int = 6, months_back: int = 12):
+    """Moyenne Mobile (fenêtre 3 mois) avec intervalles de confiance."""
     df = get_sales_history(months_back)
     df["ds"] = pd.to_datetime(
         df["annee"].astype(str) + "-" + df["mois"].astype(str).str.zfill(2) + "-01"
@@ -92,23 +93,87 @@ def _simple_ma(periods: int = 6, months_back: int = 12):
             "date": next_date.strftime("%Y-%m"), "label": next_date.strftime("%b %Y"),
             "actual": None,
             "predicted": round(max(pred, 0), 2),
-            "lower": round(max(pred - std, 0), 2),
-            "upper": round(pred + std, 2),
+            "lower":     round(max(pred - 1.96 * std, 0), 2),
+            "upper":     round(pred + 1.96 * std, 2),
             "is_forecast": True
         })
         series.append(pred)
     return result
 
 
+def predict_exp_smoothing(periods: int = 6, months_back: int = 12):
+    """Lissage Exponentiel Simple (Holt-Winters) avec trend et saisonnalité."""
+    try:
+        from statsmodels.tsa.holtwinters import ExponentialSmoothing
+    except ImportError:
+        raise ImportError("statsmodels not installed.")
+
+    df = get_sales_history(months_back)
+    if df.empty:
+        raise ValueError("Aucune donnée dans fact_ventes")
+
+    df["ds"] = pd.to_datetime(
+        df["annee"].astype(str) + "-" + df["mois"].astype(str).str.zfill(2) + "-01"
+    )
+    df = df.set_index("ds").sort_index()
+    series = df["ca_ht"].astype(float)
+
+    # Holt (trend) si < 24 pts, Holt-Winters (trend+saison) si >= 24 pts
+    n = len(series)
+    if n >= 24:
+        model = ExponentialSmoothing(series, trend="add", seasonal="add", seasonal_periods=12)
+    elif n >= 4:
+        model = ExponentialSmoothing(series, trend="add", seasonal=None)
+    else:
+        model = ExponentialSmoothing(series, trend=None, seasonal=None)
+
+    fitted = model.fit(optimized=True)
+    forecast = fitted.forecast(periods)
+
+    # Intervalles approx. basés sur l'erreur résiduelle
+    residuals = series - fitted.fittedvalues
+    sigma = float(residuals.std()) if len(residuals) > 1 else float(series.mean()) * 0.1
+
+    result = []
+    for date, val in series.items():
+        result.append({
+            "date": date.strftime("%Y-%m"), "label": date.strftime("%b %Y"),
+            "actual": round(float(val), 2), "predicted": round(float(val), 2),
+            "lower": None, "upper": None, "is_forecast": False
+        })
+
+    last_date = series.index[-1]
+    for i, val in enumerate(forecast):
+        date = last_date + pd.DateOffset(months=i + 1)
+        margin = 1.96 * sigma * np.sqrt(i + 1)
+        result.append({
+            "date": date.strftime("%Y-%m"), "label": date.strftime("%b %Y"),
+            "actual": None,
+            "predicted": round(max(float(val), 0), 2),
+            "lower":     round(max(float(val) - margin, 0), 2),
+            "upper":     round(float(val) + margin, 2),
+            "is_forecast": True
+        })
+    return result
+
+
 def get_prediction(periods: int = 6, method: str = "auto", months_back: int = 12):
     if method == "arima":
         return {"method": "ARIMA", "data": predict_arima(periods, months_back)}
-    # auto : ARIMA en priorité, Moving Average en fallback
+    if method == "moving_average":
+        return {"method": "Moyenne Mobile", "data": predict_moving_average(periods, months_back)}
+    if method == "exp_smoothing":
+        return {"method": "Lissage Exponentiel", "data": predict_exp_smoothing(periods, months_back)}
+    # auto : ARIMA en priorité, fallback sur les autres
     try:
         return {"method": "ARIMA", "data": predict_arima(periods, months_back)}
     except Exception:
         pass
-    return {"method": "Moving Average", "data": _simple_ma(periods, months_back)}
+    try:
+        return {"method": "Lissage Exponentiel", "data": predict_exp_smoothing(periods, months_back)}
+    except Exception:
+        pass
+    return {"method": "Moyenne Mobile", "data": predict_moving_average(periods, months_back)}
 
 
 def get_top_products_prediction(periods: int = 3, top_n: int = 5):

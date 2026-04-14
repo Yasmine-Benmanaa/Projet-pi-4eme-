@@ -1,6 +1,8 @@
-﻿import { Component, OnInit, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../services/api.service';
 import { ThemeService } from '../../services/theme.service';
 
@@ -11,7 +13,7 @@ import { ThemeService } from '../../services/theme.service';
   templateUrl: './prediction.component.html',
   styleUrl: './prediction.component.css'
 })
-export class PredictionComponent implements OnInit, AfterViewInit {
+export class PredictionComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('chartCanvas') chartCanvas!: ElementRef<HTMLCanvasElement>;
 
   data: any = null;
@@ -22,11 +24,18 @@ export class PredictionComponent implements OnInit, AfterViewInit {
   periods = 6;
   monthsBack = 12;
   private chart: any = null;
+  private destroy$ = new Subject<void>();
 
   constructor(private api: ApiService, public theme: ThemeService) {}
 
   ngOnInit() { this.loadPrediction(); }
   ngAfterViewInit() {}
+
+  ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
+    if (this.chart) { this.chart.destroy(); this.chart = null; }
+  }
 
   get avgActual(): number {
     if (!this.data?.data) return 0;
@@ -54,25 +63,29 @@ export class PredictionComponent implements OnInit, AfterViewInit {
     this.error = null;
     this.data = null;
 
-    this.api.getPrediction(this.periods, this.method, this.monthsBack).subscribe({
-      next: (res) => {
-        this.data = res;
-        this.loading = false;
-        setTimeout(() => this.renderChart(), 100);
-        this.loadTopProducts();
-      },
-      error: (e) => {
-        this.error = e?.error?.error || 'Erreur de connexion au backend Flask';
-        this.loading = false;
-      }
-    });
+    this.api.getPrediction(this.periods, this.method, this.monthsBack)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.data = res;
+          this.loading = false;
+          setTimeout(() => this.renderChart(), 100);
+          this.loadTopProducts();
+        },
+        error: (e) => {
+          this.error = e?.error?.error || 'Erreur de connexion au backend Flask';
+          this.loading = false;
+        }
+      });
   }
 
   loadTopProducts() {
-    this.api.getTopProductsPrediction().subscribe({
-      next: (res) => this.topProducts = res,
-      error: () => this.topProducts = []
-    });
+    this.api.getTopProductsPrediction()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => this.topProducts = res,
+        error: () => this.topProducts = []
+      });
   }
 
   renderChart() {
