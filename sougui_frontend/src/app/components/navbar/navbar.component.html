@@ -9,7 +9,9 @@
     </div>
   </div>
 
-  <div class="nav-links">
+  <div class="nav-links" (click)="closeMl()">
+
+    <!-- 1. Dashboard -->
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
@@ -17,25 +19,71 @@
       </svg>
       {{ theme.t('nav.dashboard') }}
     </a>
-    <a routerLink="/prediction" routerLinkActive="active">
+
+    <!-- 2. Analyses -->
+    <a routerLink="/intelligence" routerLinkActive="active">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-      </svg>
-      {{ theme.t('nav.prediction') }}
-    </a>
-    <a routerLink="/intelligence" routerLinkActive="active" class="nav-new">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6" y1="20" x2="6" y2="14"/>
       </svg>
       {{ theme.t('nav.intelligence') }}
-      <span class="nav-badge-new">NEW</span>
     </a>
+
+    <!-- 3. ML & Prédiction — dropdown -->
+    <div class="nav-dropdown-wrap" (click)="$event.stopPropagation()">
+      <button class="nav-dropdown-btn" [class.open]="mlOpen"
+              [class.active]="mlOpen" (click)="toggleMl()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          <path d="M4.93 4.93a10 10 0 0 0 0 14.14"/>
+        </svg>
+        {{ theme.t('nav.prediction') }}
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+
+      <div class="nav-dropdown" [class.visible]="mlOpen">
+        <a routerLink="/prediction" routerLinkActive="drop-active" (click)="closeMl()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <span>
+            <strong>Prévision CA Global</strong>
+            <small>ARIMA · Réapprovisionnement</small>
+          </span>
+        </a>
+        
+        <a routerLink="/ml-ventes" routerLinkActive="drop-active" (click)="closeMl()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9"/><path d="M16.5 3.5l4 4L7 21l-4 1 1-4L16.5 3.5z"/>
+          </svg>
+          <span>
+            <strong>Calendrier</strong>
+            <small>KMeans</small>
+          </span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 4. Décisionnel -->
+    <a routerLink="/decisional" routerLinkActive="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="3" width="6" height="18" rx="1"/>
+        <rect x="9" y="8" width="6" height="13" rx="1"/>
+        <rect x="16" y="13" width="6" height="8" rx="1"/>
+      </svg>
+      {{ theme.t('nav.decisional') }}
+    </a>
+
+    <!-- 5. Assistant BI -->
     <a routerLink="/chat" routerLinkActive="active">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
       </svg>
       {{ theme.t('nav.chat') }}
     </a>
+
   </div>
 
   <div class="nav-right">

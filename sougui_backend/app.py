@@ -22,6 +22,10 @@ from routes.commandes_routes import commandes_bp
 from routes.chat_routes import chat_bp
 from routes.ml_routes import ml_bp
 from routes.ai import ai_bp
+# Imports à ajouter après les imports existants
+from routes.ml_ventes_routes import ml_ventes_bp
+from routes.decisional_routes import decisional_bp
+from routes.demand_prediction_routes import demand_bp
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -34,6 +38,10 @@ app.register_blueprint(commandes_bp,  url_prefix="/api/commandes")
 app.register_blueprint(chat_bp,       url_prefix="/api/chat")
 app.register_blueprint(ml_bp,         url_prefix="/api/ml")
 app.register_blueprint(ai_bp,         url_prefix="/api/ai")
+# Enregistrements à ajouter après app.register_blueprint(ml_bp, ...)
+app.register_blueprint(ml_ventes_bp,  url_prefix="/api/ml")
+app.register_blueprint(decisional_bp,  url_prefix="/api/decisional")
+app.register_blueprint(demand_bp,      url_prefix="/api/demand")
 
 @app.route("/api/health")
 def health():

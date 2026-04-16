@@ -11,5 +11,10 @@ import { ThemeService } from '../../services/theme.service';
   styleUrl: './navbar.component.css'
 })
 export class NavbarComponent {
+  mlOpen = false;
+
   constructor(public theme: ThemeService) {}
+
+  toggleMl() { this.mlOpen = !this.mlOpen; }
+  closeMl()   { this.mlOpen = false; }
 }

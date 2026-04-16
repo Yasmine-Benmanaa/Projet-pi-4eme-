@@ -1,0 +1,90 @@
+<div class="mlv-page">
+
+  <!-- ── Header ───────────────────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div class="header-left">
+      <div class="header-icon">🧠</div>
+      <div>
+        <h1>{{ theme.t('mlv.title') }}</h1>
+        <p>{{ theme.t('mlv.subtitle') }}</p>
+      </div>
+    </div>
+    <div class="header-badge">{{ theme.t('mlv.badge') }}</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- CALENDRIER PROMOTIONNEL (KMeans)                                      -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div class="tab-content">
+
+    <div class="section-header">
+      <div>
+        <h2>{{ theme.t('mlv.calendar.title') }}</h2>
+        <p>{{ theme.t('mlv.risk.model') }} <strong>KMeans</strong> · {{ theme.t('mlv.calendar.model_details') }} <span class="hijri-badge">{{ theme.t('mlv.calendar.hijri_integrated') }}</span></p>
+      </div>
+      <div class="saison-actuelle" *ngIf="prochainMoisLabel !== '—'">
+        {{ theme.t('mlv.calendar.this_month') }} <strong>{{ prochainMoisLabel }}</strong>
+      </div>
+    </div>
+
+    <!-- Légende Hijri -->
+    <div class="hijri-legende" *ngIf="calendrierData?.legende_hijri?.length">
+      <span class="hijri-legende-titre">{{ theme.t('mlv.calendar.hijri_events') }}</span>
+      <span *ngFor="let ev of calendrierData.legende_hijri" class="hijri-legende-item" [style.border-color]="ev.color" [style.color]="ev.color">
+        {{ ev.label }}
+      </span>
+    </div>
+
+    <div class="loading-block" *ngIf="calendrierLoading">{{ theme.t('mlv.calendar.loading') }}</div>
+    <div class="error-block" *ngIf="calendrierError">❌ {{ calendrierError }}</div>
+
+    <!-- Résumé saisons -->
+    <div class="saisons-grid" *ngIf="calendrierData?.resume_saisons?.length">
+      <div class="saison-card" *ngFor="let s of calendrierData.resume_saisons">
+        <div class="saison-label">{{ s.saison_label }}</div>
+        <div class="saison-nb">{{ s.nb_mois }} mois</div>
+        <div class="saison-ca">{{ s.ca_moyen | number:'1.0-0' }} {{ theme.t('mlv.calendar.avg_suffix') }}</div>
+      </div>
+    </div>
+
+    <!-- Tableau mensuel -->
+    <div class="table-wrapper" *ngIf="calendrierData?.mois?.length">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ theme.t('mlv.calendar.period') }}</th>
+            <th>{{ theme.t('mlv.calendar.month') }}</th>
+            <th>{{ theme.t('mlv.calendar.kmeans_season') }}</th>
+            <th>{{ theme.t('mlv.calendar.ca_ht') }}</th>
+            <th>{{ theme.t('mlv.calendar.hijri_col') }}</th>
+            <th>{{ theme.t('mlv.calendar.recommendation') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of calendrierData.mois" [class.row-fete]="m.fetes_islamiques?.length">
+            <td class="score-val">{{ m.periode }}</td>
+            <td>{{ m.mois_nom }}</td>
+            <td>
+              <span class="badge-saison" [style.background]="m.couleur + '22'" [style.color]="m.couleur" [style.borderColor]="m.couleur">
+                {{ m.saison_label }}
+              </span>
+            </td>
+            <td class="score-val">{{ m.ca_ht | number:'1.0-2' }}</td>
+            <td class="fetes-cell">
+              <ng-container *ngIf="m.fetes_islamiques?.length; else noFete">
+                <div *ngFor="let f of m.fetes_islamiques" class="fete-tag" [style.border-color]="f.color" [style.color]="f.color"
+                     [title]="f.greg_date + ' — ' + f.hijri_date">
+                  {{ f.label }}
+                  <span class="fete-hijri">{{ f.hijri_date }}</span>
+                </div>
+              </ng-container>
+              <ng-template #noFete><span class="no-fete">—</span></ng-template>
+            </td>
+            <td class="recommandation">{{ m.recommandation }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>

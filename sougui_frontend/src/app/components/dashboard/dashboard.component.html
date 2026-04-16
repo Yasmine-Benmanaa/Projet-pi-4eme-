@@ -79,7 +79,7 @@
     <div class="kpi-error" *ngIf="!kpiLoading && kpiError">
       <i class="fa-solid fa-triangle-exclamation"></i> {{ theme.t('dash.kpi.flask_error') }} — <button (click)="loadKpis()">{{ theme.t('dash.kpi.retry') }}</button>
     </div>
-    <button class="refresh-btn" (click)="loadKpis()" *ngIf="!kpiLoading" title="Actualiser">
+    <button class="refresh-btn" (click)="loadKpis()" *ngIf="!kpiLoading" [title]="theme.t('common.refresh')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
         <path d="M23 4v6h-6M1 20v-6h6"/>
         <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
@@ -99,7 +99,7 @@
       <button class="reco-tab" [class.active]="recoTab === 'rupture'" (click)="recoTab='rupture'">
         <i class="fa-solid fa-circle-exclamation"></i> {{ theme.t('dash.reco.stock_tab') }} <span class="tab-badge red">{{ reco.rupture_demandee?.length }}</span>
       </button>
-      <button class="reco-refresh" (click)="loadRecommendations()" title="Actualiser">↺</button>
+      <button class="reco-refresh" (click)="loadRecommendations()" [title]="theme.t('common.refresh')">↺</button>
     </div>
 
     <div class="reco-list" *ngIf="recoTab === 'promo'">

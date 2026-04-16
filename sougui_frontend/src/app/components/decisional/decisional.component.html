@@ -1,0 +1,99 @@
+<div class="dec-page">
+
+  <!-- ── Header ─────────────────────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div class="header-left">
+      <div class="header-icon">📊</div>
+      <div>
+        <h1>{{ theme.t('dec.title') }}</h1>
+        <p>{{ theme.t('dec.subtitle') }}</p>
+      </div>
+    </div>
+    <div class="header-badge">{{ theme.t('dec.badge') }}</div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- TAB 4 — SIMULATEUR WHAT-IF                                            -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <div >
+    <div class="section-header">
+      <div><h2>{{ theme.t('dec.whatif.title') }}</h2>
+        <p>{{ theme.t('dec.whatif.subtitle') }}</p></div>
+    </div>
+
+    <div class="whatif-controls">
+      <div class="control-group">
+        <label>{{ theme.t('dec.table.category') }}</label>
+        <select [(ngModel)]="whatifCategorie" class="select-input">
+          <option *ngFor="let c of categories" [value]="c">{{ categoryLabel(c) }}</option>
+        </select>
+        <small class="hint hint-placeholder">&nbsp;</small>
+      </div>
+      <div class="control-group">
+        <label>{{ theme.t('dec.whatif.price_variation') }}</label>
+        <input type="number" [(ngModel)]="whatifVariation" min="-50" max="50" step="5" class="input-field">
+        <small class="hint">{{ theme.t('dec.whatif.price_hint') }}</small>
+      </div>
+      <div class="control-group">
+        <label>{{ theme.t('dec.whatif.simulated_periods') }}</label>
+        <input type="number" [(ngModel)]="whatifPeriods" min="1" max="12" class="input-field">
+        <small class="hint hint-placeholder">&nbsp;</small>
+      </div>
+      <button class="btn-simulate" (click)="runWhatIf()" [disabled]="whatifLoading">
+        {{ whatifLoading ? theme.t('dec.whatif.simulating') : theme.t('dec.whatif.simulate') }}
+      </button>
+    </div>
+
+    <div class="loading-block" *ngIf="whatifLoading">{{ theme.t('dec.whatif.loading') }}</div>
+    <div class="error-block"   *ngIf="whatifError">❌ {{ whatifError }}</div>
+
+    <div class="whatif-result" *ngIf="whatifData">
+      <div class="signal-banner" [style.background]="whatifData.impact_ca >= 0 ? '#F0FFF4' : '#FFF5F5'"
+           [style.border-color]="whatifData.impact_ca >= 0 ? '#9AE6B4' : '#FC8181'">
+        <div class="signal-icon">{{ whatifData.signal }}</div>
+        <div class="signal-text">
+          <strong>{{ uiWhatifReco(whatifData.recommandation) }}</strong>
+          <span>
+            {{ theme.t('dec.whatif.elasticity') }} <b>{{ whatifData.elasticite }}</b> — {{ uiElasticiteLabel(whatifData.elasticite_label) }}
+            &nbsp;·&nbsp; <em class="source-label">{{ theme.t('dec.whatif.source') }} {{ uiSource(whatifData.source_elasticite) }}</em>
+          </span>
+        </div>
+      </div>
+      <div class="whatif-metrics">
+        <div class="metric-card">
+          <div class="metric-label">{{ theme.t('dec.whatif.ca_without') }}</div>
+          <div class="metric-val">{{ formatCa(whatifData.scenario_sans) }} TND</div>
+        </div>
+        <div class="metric-arrow">→</div>
+        <div class="metric-card" [style.border-color]="whatifData.impact_ca >= 0 ? '#9AE6B4' : '#FC8181'">
+          <div class="metric-label">{{ theme.t('dec.whatif.ca_with') }} {{ whatifData.variation_prix }}</div>
+          <div class="metric-val" [style.color]="whatifData.impact_ca >= 0 ? '#38A169' : '#E53E3E'">
+            {{ formatCa(whatifData.scenario_avec) }} TND
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">{{ theme.t('dec.whatif.ca_impact') }}</div>
+          <div class="metric-val" [style.color]="whatifData.impact_ca >= 0 ? '#38A169' : '#E53E3E'">
+            {{ whatifData.impact_ca >= 0 ? '+' : '' }}{{ formatCa(whatifData.impact_ca) }} TND
+            ({{ whatifData.impact_pct }}%)
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">{{ theme.t('dec.whatif.volume_delta') }}</div>
+          <div class="metric-val">{{ whatifData.delta_volume_pct >= 0 ? '+' : '' }}{{ whatifData.delta_volume_pct }}%</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">{{ theme.t('dec.whatif.margin_before') }}</div>
+          <div class="metric-val">{{ formatCa(whatifData.marge_avant) }} TND</div>
+        </div>
+        <div class="metric-card" [style.border-color]="whatifData.impact_ca >= 0 ? '#9AE6B4' : '#FC8181'">
+          <div class="metric-label">{{ theme.t('dec.whatif.margin_after') }}</div>
+          <div class="metric-val" [style.color]="whatifData.impact_ca >= 0 ? '#38A169' : '#E53E3E'">
+            {{ formatCa(whatifData.marge_apres) }} TND
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

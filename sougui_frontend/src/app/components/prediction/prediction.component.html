@@ -14,8 +14,8 @@
         <label>{{ theme.t('pred.method') }}</label>
         <select [(ngModel)]="method" (change)="loadPrediction()">
           <option value="arima">ARIMA</option>
-          <option value="moving_average">Moyenne Mobile</option>
-          <option value="exp_smoothing">Lissage Exponentiel</option>
+          <option value="moving_average">{{ theme.t('pred.method.moving_average') }}</option>
+          <option value="exp_smoothing">{{ theme.t('pred.method.exp_smoothing') }}</option>
         </select>
       </div>
       <div class="control-group">

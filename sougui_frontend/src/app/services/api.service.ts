@@ -90,4 +90,54 @@ export class ApiService {
   getSuggestions(): Observable<any> {
     return this.http.get(`${this.base}/ai/suggestions`);
   }
+
+  // ── ML Ventes (Notebook) ──────────────────────────────────────────────────
+
+  /** Score de risque rupture (Isolation Forest) — live=true pour recalcul DB */
+  getRuptureAlertes(live = false): Observable<any> {
+    return this.http.get(`${this.base}/ml/rupture/alertes?live=${live}`);
+  }
+
+  /** Classification XGBoost — probabilité de rupture par produit */
+  getRuptureClassify(): Observable<any> {
+    return this.http.get(`${this.base}/ml/rupture/classify`);
+  }
+
+  /** Calendrier promotionnel KMeans — saisons et recommandations */
+  getCalendrierPromo(): Observable<any> {
+    return this.http.get(`${this.base}/ml/promo/calendrier`);
+  }
+
+  // ── Décisionnel Avancé ────────────────────────────────────────────────────
+
+  /** Score de Santé Commerciale Global (0–100) + sous-indicateurs */
+  getSanteCommerciale(): Observable<any> {
+    return this.http.get(`${this.base}/decisional/sante`);
+  }
+
+  /** Prévision ARIMA par produit + plan de réapprovisionnement */
+  getForecastReappro(top = 25): Observable<any> {
+    return this.http.get(`${this.base}/decisional/reappro?top=${top}`);
+  }
+
+  // ── Prédiction Demande par Produit ───────────────────────────────────────
+
+  /** Liste des produits avec historique de livraisons */
+  getDemandProducts(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.base}/demand/products`);
+  }
+
+  /** Prévision de demande — meilleur modèle sélectionné automatiquement */
+  predictDemand(pid: number, periods = 6): Observable<any> {
+    return this.http.get(`${this.base}/demand/predict?pid=${pid}&periods=${periods}`);
+  }
+
+  /** Simulateur "Et Si ?" — élasticité-prix */
+  simulateWhatIf(categorie: string, variationPrixPct: number, periods = 3): Observable<any> {
+    return this.http.post(`${this.base}/decisional/whatif`, {
+      categorie,
+      variation_prix_pct: variationPrixPct,
+      periods,
+    });
+  }
 }

@@ -1,0 +1,134 @@
+.mlv-page { padding: 24px; max-width: 1400px; margin: 0 auto; }
+
+/* Header */
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+.header-left  { display: flex; align-items: center; gap: 16px; }
+.header-icon  { font-size: 2.5rem; }
+.page-header h1 { font-size: 1.6rem; font-weight: 700; margin: 0; color: var(--text-primary, #1a202c); }
+.page-header p  { margin: 4px 0 0; font-size: 0.9rem; color: var(--text-secondary, #718096); }
+.header-badge { background: #2B3080; color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+
+/* Tabs */
+.tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab-btn {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 12px 22px; border: 2px solid transparent;
+  border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+  background: var(--card-bg, #f7f9fc); color: var(--text-primary, #2d3748);
+  transition: all 0.2s;
+}
+.tab-btn:hover { border-color: #2B3080; color: #2B3080; }
+.tab-btn.active { background: #2B3080; color: #fff; border-color: #2B3080; }
+.tab-sub { font-size: 0.72rem; font-weight: 400; opacity: 0.8; }
+
+/* Section header */
+.section-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+.section-header h2 { font-size: 1.2rem; font-weight: 700; margin: 0; }
+.section-header p  { margin: 4px 0 0; font-size: 0.85rem; color: var(--text-secondary, #718096); }
+
+/* Buttons */
+.btn-refresh {
+  padding: 10px 20px; border: none; border-radius: 8px;
+  background: #2B3080; color: #fff; font-weight: 600; cursor: pointer; font-size: 0.85rem;
+  transition: opacity 0.2s;
+}
+.btn-refresh:hover:not(:disabled) { opacity: 0.85; }
+.btn-refresh:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* KPI Row */
+.kpi-row { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.kpi-card {
+  flex: 1; min-width: 140px; border-radius: 12px; padding: 16px 20px;
+  text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.kpi-critique { background: #FFF5F5; border: 1.5px solid #FEB2B2; }
+.kpi-modere   { background: #FFFFF0; border: 1.5px solid #F6E05E; }
+.kpi-total    { background: #EBF8FF; border: 1.5px solid #90CDF4; }
+.kpi-source   { background: var(--card-bg, #f7f9fc); border: 1.5px solid #CBD5E0; }
+.kpi-val      { font-size: 2rem; font-weight: 800; color: #2B3080; }
+.kpi-source-val { font-size: 1rem; }
+.kpi-label    { font-size: 0.8rem; color: #718096; margin-top: 4px; }
+
+/* Table */
+.table-wrapper { overflow-x: auto; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-table thead th {
+  background: #2B3080; color: #fff; padding: 12px 14px;
+  text-align: left; font-weight: 600; font-size: 0.82rem; white-space: nowrap;
+}
+.data-table tbody tr { border-bottom: 1px solid var(--border, #e2e8f0); transition: background 0.15s; }
+.data-table tbody tr:hover { background: rgba(43,48,128,0.04); }
+.data-table tbody td { padding: 11px 14px; vertical-align: middle; }
+.rank        { color: #a0aec0; font-weight: 700; width: 40px; }
+.produit-nom { font-weight: 600; max-width: 260px; }
+.score-val   { font-weight: 700; color: #2B3080; white-space: nowrap; }
+.recommandation { font-size: 0.82rem; color: #4a5568; max-width: 300px; }
+
+/* Score bar */
+.bar-cell    { width: 130px; }
+.score-bar-bg  { background: #edf2f7; border-radius: 6px; height: 8px; overflow: hidden; }
+.score-bar-fill { height: 100%; border-radius: 6px; transition: width 0.5s ease; }
+
+/* Badges */
+.badge-cat {
+  background: rgba(43,48,128,0.08); color: #2B3080;
+  padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600;
+}
+.badge-alerte {
+  padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; white-space: nowrap;
+}
+.badge-critique { background: #FFF5F5; color: #C53030; border: 1px solid #FC8181; }
+.badge-modere   { background: #FFFFF0; color: #744210; border: 1px solid #ECC94B; }
+.badge-ok       { background: #F0FFF4; color: #276749; border: 1px solid #9AE6B4; }
+
+/* Calendrier saisons */
+.saisons-grid  { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+.saison-card   {
+  flex: 1; min-width: 150px; background: var(--card-bg, #f7f9fc);
+  border-radius: 10px; padding: 14px 16px; text-align: center;
+  border: 1.5px solid var(--border, #e2e8f0); box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+.saison-label  { font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+.saison-nb     { font-size: 1.4rem; font-weight: 800; color: #2B3080; }
+.saison-ca     { font-size: 0.78rem; color: #718096; margin-top: 4px; }
+
+.badge-saison  {
+  padding: 4px 12px; border-radius: 20px; font-size: 0.8rem;
+  font-weight: 700; border: 1px solid; white-space: nowrap;
+}
+.saison-actuelle {
+  background: #EBF8FF; color: #2B3080; border: 1.5px solid #90CDF4;
+  border-radius: 8px; padding: 8px 16px; font-size: 0.88rem;
+}
+
+/* Hijri calendar */
+.hijri-badge {
+  background: rgba(107,70,193,0.12); color: #6B46C1;
+  border-radius: 10px; padding: 2px 8px; font-size: 0.78rem; font-weight: 700;
+}
+.hijri-legende {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: rgba(107,70,193,0.05); border: 1px solid rgba(107,70,193,0.2);
+  border-radius: 10px; padding: 10px 16px; margin-bottom: 18px; font-size: 0.82rem;
+}
+.hijri-legende-titre { font-weight: 700; color: #4a5568; margin-right: 4px; }
+.hijri-legende-item {
+  border: 1.5px solid; border-radius: 20px; padding: 3px 10px;
+  font-weight: 600; font-size: 0.78rem;
+  background: rgba(255,255,255,0.7);
+}
+.fetes-cell { min-width: 180px; }
+.fete-tag {
+  display: inline-flex; flex-direction: column;
+  border: 1.5px solid; border-radius: 8px; padding: 4px 8px;
+  font-weight: 700; font-size: 0.8rem; margin: 2px 0;
+  background: rgba(255,255,255,0.8); cursor: help;
+  line-height: 1.2;
+}
+.fete-hijri { font-size: 0.68rem; font-weight: 400; opacity: 0.75; margin-top: 2px; }
+.no-fete    { color: #cbd5e0; }
+.row-fete   { background: rgba(214,158,46,0.04) !important; }
+
+/* States */
+.loading-block { text-align: center; padding: 40px; color: #718096; font-size: 1.1rem; }
+.error-block   { background: #FFF5F5; border: 1px solid #FC8181; color: #C53030; border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; }
