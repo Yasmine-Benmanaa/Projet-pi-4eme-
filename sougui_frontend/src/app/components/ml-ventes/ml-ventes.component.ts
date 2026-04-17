@@ -20,18 +20,23 @@ export class MlVentesComponent implements OnInit, OnDestroy {
   calendrierLoading   = false;
   calendrierError: string | null = null;
 
+  // ── Mapping couleurs saisons ──────────────────────────────────────────────
+  private readonly SAISON_COLORS: Record<string, string> = {
+    'Haute Saison':     '#E53E3E',
+    'Evenement Special':'#D69E2E',
+    'Saison Normale':   '#3182CE',
+    'Basse Saison':     '#718096',
+    'Cluster 2':        '#9F7AEA',
+  };
+
+  // ── Fêtes à fort impact ───────────────────────────────────────────────────
+  private readonly HIGH_IMPACT = ['Debut Ramadan', 'Aid al-Fitr', 'Aid al-Adha'];
+
   constructor(public api: ApiService, public theme: ThemeService) {}
 
-  ngOnInit() {
-    this.loadCalendrier();
-  }
+  ngOnInit() { this.loadCalendrier(); }
 
-  ngOnDestroy() {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
-
-  // ── Loader ────────────────────────────────────────────────────────────────
+  ngOnDestroy() { this.destroy$.next(); this.destroy$.complete(); }
 
   loadCalendrier() {
     this.calendrierLoading = true;
@@ -47,14 +52,43 @@ export class MlVentesComponent implements OnInit, OnDestroy {
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   get moisHauteSaison(): any[] {
-    return this.calendrierData?.mois?.filter((m: any) => m.saison_label === '🔥 Haute Saison') || [];
+    return this.calendrierData?.mois?.filter((m: any) => m.saison_label === 'Haute Saison') || [];
   }
 
+  /** Saison du mois courant selon le mois calendaire */
   get prochainMoisLabel(): string {
-    const now = new Date();
     const mois = this.calendrierData?.mois;
     if (!mois) return '—';
-    const found = mois.find((m: any) => m.month === now.getMonth() + 1);
+    const now = new Date();
+    const currentMonth = now.getMonth() + 1; // 1-12
+    const found = mois.find((m: any) => m.month === currentMonth);
     return found?.saison_label || '—';
+  }
+
+  /** Retourne la couleur KMeans pour une saison */
+  getSaisonColor(label: string): string {
+    return this.SAISON_COLORS[label] || '#4A5568';
+  }
+
+  /** Indique si une fête a un fort impact commercial */
+  isHighImpact(label: string): boolean {
+    return this.HIGH_IMPACT.includes(label);
+  }
+
+  /** Vérifie si un mois correspond au mois courant */
+  isCurrentMonth(m: any): boolean {
+    const now = new Date();
+    return m.month === (now.getMonth() + 1) && m.year === now.getFullYear();
+  }
+
+  /** Formate une date grégorienne ISO en format lisible */
+  formatGreg(dateStr: string): string {
+    if (!dateStr) return '';
+    try {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('fr-TN', { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch {
+      return dateStr;
+    }
   }
 }

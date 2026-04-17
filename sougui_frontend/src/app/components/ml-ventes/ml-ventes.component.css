@@ -132,3 +132,115 @@
 /* States */
 .loading-block { text-align: center; padding: 40px; color: #718096; font-size: 1.1rem; }
 .error-block   { background: #FFF5F5; border: 1px solid #FC8181; color: #C53030; border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; }
+
+/* ── Dual legend row (Grégorien + Hijri) ─────────────────────────────── */
+.dual-legend-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+@media (max-width: 768px) {
+  .dual-legend-row { grid-template-columns: 1fr; }
+}
+
+.legend-block {
+  border-radius: 12px; padding: 16px 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.legend-block.gregorian {
+  background: rgba(49,130,206,0.04);
+  border: 1.5px solid rgba(49,130,206,0.2);
+}
+.legend-block.hijri {
+  background: rgba(107,70,193,0.04);
+  border: 1.5px solid rgba(107,70,193,0.2);
+}
+
+.legend-block-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 14px; flex-wrap: wrap;
+}
+.legend-icon { font-size: 1.3rem; }
+.legend-block-title {
+  font-size: 1rem; font-weight: 800;
+  color: var(--text-primary, #1a202c);
+}
+.legend-sub {
+  font-size: 0.75rem; color: var(--text-secondary, #718096);
+  margin-left: 4px;
+}
+
+.legend-items { display: flex; flex-direction: column; gap: 8px; }
+.legend-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.83rem;
+}
+.legend-dot {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+}
+.legend-label { flex: 1; color: var(--text-primary, #2d3748); font-weight: 600; }
+.legend-count {
+  font-size: 0.75rem; color: var(--text-secondary, #718096);
+  background: rgba(0,0,0,0.05); padding: 1px 7px; border-radius: 10px;
+}
+.legend-impact {
+  font-size: 0.72rem; font-weight: 700; padding: 2px 8px;
+  border-radius: 10px; background: rgba(0,0,0,0.05);
+  color: var(--text-secondary, #718096);
+}
+.legend-impact.high {
+  background: rgba(229,62,62,0.1); color: #C53030;
+}
+.civil-events { opacity: 0.75; }
+
+/* ── Table header improvements ──────────────────────────────────────── */
+.th-icon { margin-right: 4px; }
+.th-sub {
+  display: block; font-size: 0.68rem; font-weight: 400;
+  opacity: 0.75; margin-top: 2px;
+}
+
+/* ── Row current month ──────────────────────────────────────────────── */
+.row-current { background: rgba(49,130,206,0.06) !important; }
+.current-badge {
+  display: inline-block; margin-left: 6px;
+  font-size: 0.65rem; font-weight: 700;
+  background: #3182CE; color: #fff;
+  padding: 1px 7px; border-radius: 8px; vertical-align: middle;
+}
+
+/* ── Fete tag amélioré ──────────────────────────────────────────────── */
+.fete-name  { font-weight: 700; font-size: 0.82rem; }
+.fete-greg  {
+  font-size: 0.65rem; font-weight: 400;
+  opacity: 0.7; margin-top: 1px;
+  color: inherit;
+}
+
+/* ── Impact badges (new unified system) ─────────────────────────────── */
+.legend-impact-tag {
+  font-size: 0.70rem; font-weight: 700; padding: 2px 8px;
+  border-radius: 10px; margin-left: auto;
+}
+.impact-fort   { background: rgba(229,62,62,0.12);  color: #C53030; }
+.impact-modere { background: rgba(214,158,46,0.15); color: #B7791F; }
+.impact-faible { background: rgba(113,128,150,0.12); color: #4A5568; }
+
+/* ── Fête impact inline badge ────────────────────────────────────────── */
+.fete-impact-badge {
+  display: inline-block; font-size: 0.65rem; font-weight: 700;
+  padding: 1px 6px; border-radius: 8px; margin-top: 2px;
+}
+
+/* ── Gregorian tag variant ───────────────────────────────────────────── */
+.greg-tag { background: rgba(255,255,255,0.04); }
+.fete-greg-date {
+  font-size: 0.65rem; font-weight: 400; opacity: 0.75; margin-top: 1px; color: inherit;
+}
+
+/* ── Legend section title ────────────────────────────────────────────── */
+.legend-section-title {
+  font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.08em; opacity: 0.5; margin-top: 6px; margin-bottom: 2px;
+}

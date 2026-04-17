@@ -10,6 +10,14 @@
 }
 h1 { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--navy); margin: 0; }
 p { color: var(--gray); font-size: 0.78rem; margin: 0.2rem 0 0; }
+.header-tabs { display: flex; gap: 0.5rem; }
+.header-tabs button {
+  padding: 0.6rem 1.2rem; background: var(--card-bg); border: 1.5px solid var(--border);
+  border-radius: 8px; color: var(--gray); font-size: 0.85rem; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.header-tabs button:hover { border-color: var(--navy); color: var(--navy); }
+.header-tabs button.active { background: var(--navy); border-color: var(--navy); color: white; }
 .header-controls { display: flex; align-items: flex-end; gap: 0.8rem; flex-wrap: wrap; }
 .control-group { display: flex; flex-direction: column; gap: 0.3rem; }
 .control-group label { font-size: 0.68rem; color: var(--gray); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
@@ -19,6 +27,7 @@ select {
   font-size: 0.83rem; font-weight: 600; cursor: pointer; outline: none;
 }
 select:focus { border-color: var(--navy); }
+.control-group small { color: var(--gray); font-size: 0.68rem; font-weight: 600; }
 .btn-refresh {
   padding: 0.55rem 1.3rem; background: var(--navy); color: white;
   border: none; border-radius: 8px; cursor: pointer; font-size: 0.83rem;
@@ -26,6 +35,13 @@ select:focus { border-color: var(--navy); }
 }
 .btn-refresh:hover:not(:disabled) { background: var(--teal); color: var(--navy); }
 .btn-refresh:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.empty-state {
+  text-align: center; padding: 4rem; background: var(--card-bg);
+  border-radius: 14px; border: 1px solid var(--border);
+}
+.empty-icon { font-size: 3rem; color: var(--gray); margin-bottom: 1rem; }
+.empty-state p { color: var(--gray); font-size: 1rem; }
 
 .loading-state {
   display: flex; flex-direction: column; align-items: center;
@@ -163,3 +179,57 @@ tr.forecast-row td { font-weight: 600; }
   background: rgba(255,255,255,0.05);
 }
 
+
+/* ── Conseil métier ────────────────────────────────────────────────────────── */
+.conseil-card {
+  display: flex; gap: 1rem; padding: 1.2rem 1.5rem;
+  background: linear-gradient(135deg, rgba(30,42,120,0.04) 0%, rgba(255,153,117,0.06) 100%);
+  border: 1.5px solid rgba(30,42,120,0.12); border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.conseil-icon {
+  font-size: 1.6rem; color: #D69E2E; flex-shrink: 0;
+  width: 42px; height: 42px; background: rgba(214,158,46,0.1);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+}
+.conseil-body { flex: 1; }
+.conseil-title { font-size: 0.82rem; font-weight: 800; color: var(--navy); margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.5px; }
+.conseil-body p { color: var(--text-body); font-size: 0.88rem; margin: 0 0 0.8rem; line-height: 1.6; }
+.conseil-meta { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.conseil-tag {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+}
+.conseil-tag.peak   { background: rgba(39,174,96,0.1);   color: #27ae60; border: 1px solid rgba(39,174,96,0.25); }
+.conseil-tag.trough { background: rgba(231,76,60,0.1);   color: #e74c3c; border: 1px solid rgba(231,76,60,0.25); }
+.conseil-tag.appro  { background: rgba(30,42,120,0.08);  color: var(--navy); border: 1px solid rgba(30,42,120,0.2); }
+
+/* ── Demand chart card ───────────────────────────────────────────────────── */
+.demand-chart-card { max-height: 300px; }
+.demand-chart-card canvas { max-height: 220px !important; }
+
+/* ── Comparaison ─────────────────────────────────────────────────────────── */
+.comparison-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.comparison-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.6rem 0.8rem; border-radius: 8px;
+  background: var(--gray-light); border: 1px solid var(--border);
+}
+.comparison-item.highlight { background: rgba(30,42,120,0.05); border-color: rgba(30,42,120,0.2); }
+.cmp-label { font-size: 0.75rem; color: var(--gray); font-weight: 600; }
+.cmp-val   { font-size: 0.88rem; font-weight: 800; color: var(--navy); }
+.cmp-val.positive { color: #27ae60; }
+.cmp-val.negative { color: var(--coral); }
+
+/* ── Status pill variants ────────────────────────────────────────────────── */
+.status-pill.positive { background: rgba(39,174,96,0.1);  color: #27ae60; }
+.status-pill.negative { background: rgba(231,76,60,0.1);  color: #e74c3c; }
+
+/* ── Dark mode demand additions ──────────────────────────────────────────── */
+:host-context([data-theme="dark"]) .conseil-card {
+  background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1);
+}
+:host-context([data-theme="dark"]) .comparison-item {
+  background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.08);
+}
+:host-context([data-theme="dark"]) .cmp-val { color: var(--text-dark); }

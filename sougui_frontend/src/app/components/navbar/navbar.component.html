@@ -9,7 +9,7 @@
     </div>
   </div>
 
-  <div class="nav-links" (click)="closeMl()">
+  <div class="nav-links">
 
     <!-- 1. Dashboard -->
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
@@ -44,39 +44,53 @@
       </button>
 
       <div class="nav-dropdown" [class.visible]="mlOpen">
-        <a routerLink="/prediction" routerLinkActive="drop-active" (click)="closeMl()">
+        <a routerLink="/prediction" [queryParams]="{ tab: 'ca' }" routerLinkActive="drop-active" (click)="closeMl()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
           </svg>
           <span>
-            <strong>Prévision CA Global</strong>
-            <small>ARIMA · Réapprovisionnement</small>
+            <strong>{{ theme.t('pred.tab.ca') }}</strong>
+            <small>ARIMA · KPI CA</small>
           </span>
         </a>
-        
+
+        <a routerLink="/prediction" [queryParams]="{ tab: 'demand' }" routerLinkActive="drop-active" (click)="closeMl()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h10"/>
+          </svg>
+          <span>
+            <strong>{{ theme.t('pred.tab.demand') }}</strong>
+            <small>Produit · Prévision de demande</small>
+          </span>
+        </a>
+
         <a routerLink="/ml-ventes" routerLinkActive="drop-active" (click)="closeMl()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 20h9"/><path d="M16.5 3.5l4 4L7 21l-4 1 1-4L16.5 3.5z"/>
           </svg>
           <span>
-            <strong>Calendrier</strong>
+            <strong>ML Ventes — Calendrier</strong>
             <small>KMeans</small>
+          </span>
+        </a>
+
+        <a routerLink="/ml-livraison" routerLinkActive="drop-active" (click)="closeMl()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7h18"/><path d="M7 12h10"/><path d="M10 17h4"/>
+          </svg>
+          <span>
+            <strong>ML Livraison — Objectifs</strong>
+            <small>RF · SARIMA · KMeans · XGBoost</small>
           </span>
         </a>
       </div>
     </div>
 
-    <!-- 4. Décisionnel -->
-    <a routerLink="/decisional" routerLinkActive="active">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <rect x="2" y="3" width="6" height="18" rx="1"/>
-        <rect x="9" y="8" width="6" height="13" rx="1"/>
-        <rect x="16" y="13" width="6" height="8" rx="1"/>
-      </svg>
-      {{ theme.t('nav.decisional') }}
-    </a>
 
-    <!-- 5. Assistant BI -->
+
+
+
+    <!-- 6. Assistant BI -->
     <a routerLink="/chat" routerLinkActive="active">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>

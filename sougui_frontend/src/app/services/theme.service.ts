@@ -7,7 +7,7 @@ const TRANSLATIONS: Record<Lang, Record<string, string>> = {
   fr: {
     // Navbar
     'nav.dashboard':    'Dashboard',
-    'nav.prediction':   'Prédictions ML',
+    'nav.prediction':   'Modèles Prédictifs',
     'nav.intelligence': 'Intelligence IA',
     'nav.decisional':   'Outils décisionnels',
     'nav.chat':         'Assistant IA',
@@ -57,6 +57,8 @@ const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     // Prediction
     'pred.title':       'Prédiction des Ventes',
     'pred.subtitle':    'Modèle ARIMA · Prévision mensuelle · Sougui.TN',
+    'pred.tab.ca':      'Prédiction CA',
+    'pred.tab.demand':  'Prédiction Demande',
     'pred.method':      'Méthode',
     'pred.periods':     'Mois à prévoir',
     'pred.history':     'Historique',
@@ -178,10 +180,7 @@ const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     'dec.whatif.margin_after': 'Marge après (20%)',
 
     // ML Ventes
-    'mlv.title': 'ML Ventes — Analyse intelligente',
-    'mlv.subtitle': 'Rupture de stock · Classification XGBoost · Calendrier promotionnel KMeans',
-    'mlv.badge': 'Notebook ML v3',
-    'mlv.tab.risk': '🔴 Score risque rupture',
+    'mlv.title': 'Analyse intelligente Calendrier promotionnel',
     'mlv.tab.classification': '🤖 Classification',
     'mlv.tab.promo_calendar': '📅 Calendrier promo',
     'mlv.risk.title': 'Score de risque de rupture de stock',
@@ -348,7 +347,7 @@ const TRANSLATIONS: Record<Lang, Record<string, string>> = {
   en: {
     // Navbar
     'nav.dashboard':    'Dashboard',
-    'nav.prediction':   'ML Predictions',
+    'nav.prediction':   'Predictive Models',
     'nav.intelligence': 'AI Intelligence',
     'nav.decisional':   'Decision Tools',
     'nav.chat':         'AI Assistant',
@@ -398,6 +397,8 @@ const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     // Prediction
     'pred.title':       'Sales Forecast',
     'pred.subtitle':    'ARIMA Model · Monthly Forecast · Sougui.TN',
+    'pred.tab.ca':      'Revenue Forecast',
+    'pred.tab.demand':  'Demand Forecast',
     'pred.method':      'Method',
     'pred.periods':     'Months to forecast',
     'pred.history':     'History',

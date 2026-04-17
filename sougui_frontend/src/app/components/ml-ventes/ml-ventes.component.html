@@ -6,10 +6,8 @@
       <div class="header-icon">🧠</div>
       <div>
         <h1>{{ theme.t('mlv.title') }}</h1>
-        <p>{{ theme.t('mlv.subtitle') }}</p>
       </div>
     </div>
-    <div class="header-badge">{{ theme.t('mlv.badge') }}</div>
   </div>
 
   <!-- ══════════════════════════════════════════════════════════════════════ -->
@@ -18,27 +16,16 @@
   <div class="tab-content">
 
     <div class="section-header">
-      <div>
-        <h2>{{ theme.t('mlv.calendar.title') }}</h2>
-        <p>{{ theme.t('mlv.risk.model') }} <strong>KMeans</strong> · {{ theme.t('mlv.calendar.model_details') }} <span class="hijri-badge">{{ theme.t('mlv.calendar.hijri_integrated') }}</span></p>
-      </div>
+     
       <div class="saison-actuelle" *ngIf="prochainMoisLabel !== '—'">
         {{ theme.t('mlv.calendar.this_month') }} <strong>{{ prochainMoisLabel }}</strong>
       </div>
     </div>
 
-    <!-- Légende Hijri -->
-    <div class="hijri-legende" *ngIf="calendrierData?.legende_hijri?.length">
-      <span class="hijri-legende-titre">{{ theme.t('mlv.calendar.hijri_events') }}</span>
-      <span *ngFor="let ev of calendrierData.legende_hijri" class="hijri-legende-item" [style.border-color]="ev.color" [style.color]="ev.color">
-        {{ ev.label }}
-      </span>
-    </div>
-
     <div class="loading-block" *ngIf="calendrierLoading">{{ theme.t('mlv.calendar.loading') }}</div>
-    <div class="error-block" *ngIf="calendrierError">❌ {{ calendrierError }}</div>
+    <div class="error-block"   *ngIf="calendrierError">❌ {{ calendrierError }}</div>
 
-    <!-- Résumé saisons -->
+    <!-- ── Résumé saisons KMeans ─────────────────────────────────────────── -->
     <div class="saisons-grid" *ngIf="calendrierData?.resume_saisons?.length">
       <div class="saison-card" *ngFor="let s of calendrierData.resume_saisons">
         <div class="saison-label">{{ s.saison_label }}</div>
@@ -47,44 +34,158 @@
       </div>
     </div>
 
-    <!-- Tableau mensuel -->
+    <!-- ── Deux colonnes : légendes ──────────────────────────────────────── -->
+    <div class="dual-legend-row" *ngIf="calendrierData">
+
+      <!-- Calendrier Grégorien -->
+      <div class="legend-block gregorian">
+        <div class="legend-block-header">
+          <span class="legend-icon">📅</span>
+          <span class="legend-block-title">Calendrier Grégorien</span>
+          <span class="legend-sub">Événements Civils &amp; Promotionnels</span>
+        </div>
+        <div class="legend-items">
+          <!-- Saisons KMeans -->
+          <div class="legend-section-title">Saisons KMeans</div>
+          <div class="legend-item" *ngFor="let s of calendrierData.resume_saisons">
+            <span class="legend-dot" [style.background]="getSaisonColor(s.saison_label)"></span>
+            <span class="legend-label">{{ s.saison_label }}</span>
+            <span class="legend-count">{{ s.nb_mois }} mois</span>
+          </div>
+          <!-- Événements civils grégoriens -->
+          <div class="legend-section-title" style="margin-top:10px">Événements civils</div>
+          <div class="legend-item" *ngFor="let ev of calendrierData.legende_gregorienne">
+            <span class="legend-dot" [style.background]="ev.color"></span>
+            <span class="legend-label">{{ ev.label }}</span>
+            <span class="legend-impact-tag"
+                  [class.impact-fort]="ev.impact === 'fort'"
+                  [class.impact-modere]="ev.impact === 'modere'"
+                  [class.impact-faible]="ev.impact === 'faible'">
+              {{ ev.impact === 'fort' ? '↑ Fort' : ev.impact === 'modere' ? 'Modéré' : 'Faible' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calendrier Hijri -->
+      <div class="legend-block hijri">
+        <div class="legend-block-header">
+          <span class="legend-icon">🌙</span>
+          <span class="legend-block-title">Calendrier Hijri</span>
+          <span class="legend-sub">Événements Islamiques &amp; Impact Promotionnel</span>
+        </div>
+        <div class="legend-items" *ngIf="calendrierData?.legende_hijri?.length">
+          <div class="legend-item" *ngFor="let ev of calendrierData.legende_hijri">
+            <span class="legend-dot" [style.background]="ev.color"></span>
+            <span class="legend-label">{{ ev.label }}</span>
+            <span class="legend-impact-tag"
+                  [class.impact-fort]="ev.impact === 'fort'"
+                  [class.impact-modere]="ev.impact === 'modere'">
+              {{ ev.impact === 'fort' ? '↑ Fort impact' : 'Impact modéré' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Tableau mensuel ───────────────────────────────────────────────── -->
     <div class="table-wrapper" *ngIf="calendrierData?.mois?.length">
       <table class="data-table">
         <thead>
           <tr>
             <th>{{ theme.t('mlv.calendar.period') }}</th>
             <th>{{ theme.t('mlv.calendar.month') }}</th>
-            <th>{{ theme.t('mlv.calendar.kmeans_season') }}</th>
+            <th>
+              <span class="th-icon">📅</span>
+              {{ theme.t('mlv.calendar.kmeans_season') }}
+              <span class="th-sub">Grégorien</span>
+            </th>
             <th>{{ theme.t('mlv.calendar.ca_ht') }}</th>
-            <th>{{ theme.t('mlv.calendar.hijri_col') }}</th>
+            <th>
+              <span class="th-icon">📅</span>
+              Événements Grégoriens
+              <span class="th-sub">Impact</span>
+            </th>
+            <th>
+              <span class="th-icon">🌙</span>
+              {{ theme.t('mlv.calendar.hijri_col') }}
+              <span class="th-sub">Hijri</span>
+            </th>
             <th>{{ theme.t('mlv.calendar.recommendation') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let m of calendrierData.mois" [class.row-fete]="m.fetes_islamiques?.length">
-            <td class="score-val">{{ m.periode }}</td>
+          <tr *ngFor="let m of calendrierData.mois"
+              [class.row-fete]="m.fetes_islamiques?.length || m.fetes_gregoriennes?.length"
+              [class.row-current]="isCurrentMonth(m)">
+            <!-- Période -->
+            <td class="score-val">
+              {{ m.periode }}
+              <span class="current-badge" *ngIf="isCurrentMonth(m)">Mois actuel</span>
+            </td>
+            <!-- Mois -->
             <td>{{ m.mois_nom }}</td>
+            <!-- Saison KMeans (Grégorien) -->
             <td>
-              <span class="badge-saison" [style.background]="m.couleur + '22'" [style.color]="m.couleur" [style.borderColor]="m.couleur">
+              <span class="badge-saison"
+                    [style.background]="m.couleur + '22'"
+                    [style.color]="m.couleur"
+                    [style.borderColor]="m.couleur">
                 {{ m.saison_label }}
               </span>
             </td>
+            <!-- CA HT -->
             <td class="score-val">{{ m.ca_ht | number:'1.0-2' }}</td>
+
+            <!-- Événements grégoriens -->
+            <td class="fetes-cell">
+              <ng-container *ngIf="m.fetes_gregoriennes?.length; else noFeteGreg">
+                <div *ngFor="let f of m.fetes_gregoriennes"
+                     class="fete-tag greg-tag"
+                     [style.border-color]="f.color"
+                     [style.color]="f.color"
+                     [title]="f.recommandation">
+                  <span class="fete-name">{{ f.label }}</span>
+                  <span class="fete-greg-date">{{ formatGreg(f.date) }}</span>
+                  <span class="fete-impact-badge"
+                        [class.impact-fort]="f.impact === 'fort'"
+                        [class.impact-modere]="f.impact === 'modere'"
+                        [class.impact-faible]="f.impact === 'faible'">
+                    {{ f.impact === 'fort' ? '↑ Fort' : f.impact === 'modere' ? 'Modéré' : 'Faible' }}
+                  </span>
+                </div>
+              </ng-container>
+              <ng-template #noFeteGreg><span class="no-fete">—</span></ng-template>
+            </td>
+
+            <!-- Fêtes islamiques (Hijri) -->
             <td class="fetes-cell">
               <ng-container *ngIf="m.fetes_islamiques?.length; else noFete">
-                <div *ngFor="let f of m.fetes_islamiques" class="fete-tag" [style.border-color]="f.color" [style.color]="f.color"
-                     [title]="f.greg_date + ' — ' + f.hijri_date">
-                  {{ f.label }}
+                <div *ngFor="let f of m.fetes_islamiques"
+                     class="fete-tag"
+                     [style.border-color]="f.color"
+                     [style.color]="f.color"
+                     [title]="'Grégorien : ' + f.greg_date + ' — Hijri : ' + f.hijri_date">
+                  <span class="fete-name">{{ f.label }}</span>
                   <span class="fete-hijri">{{ f.hijri_date }}</span>
+                  <span class="fete-greg">≈ {{ formatGreg(f.greg_date) }}</span>
+                  <span class="fete-impact-badge"
+                        [class.impact-fort]="f.impact === 'fort'"
+                        [class.impact-modere]="f.impact === 'modere'">
+                    {{ f.impact === 'fort' ? '↑ Fort' : 'Modéré' }}
+                  </span>
                 </div>
               </ng-container>
               <ng-template #noFete><span class="no-fete">—</span></ng-template>
             </td>
+            <!-- Recommandation -->
             <td class="recommandation">{{ m.recommandation }}</td>
           </tr>
         </tbody>
       </table>
     </div>
+
   </div>
 
 </div>

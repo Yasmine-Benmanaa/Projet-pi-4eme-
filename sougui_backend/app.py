@@ -26,6 +26,7 @@ from routes.ai import ai_bp
 from routes.ml_ventes_routes import ml_ventes_bp
 from routes.decisional_routes import decisional_bp
 from routes.demand_prediction_routes import demand_bp
+from routes.ml_livraison_routes import ml_livraison_bp
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -42,6 +43,7 @@ app.register_blueprint(ai_bp,         url_prefix="/api/ai")
 app.register_blueprint(ml_ventes_bp,  url_prefix="/api/ml")
 app.register_blueprint(decisional_bp,  url_prefix="/api/decisional")
 app.register_blueprint(demand_bp,      url_prefix="/api/demand")
+app.register_blueprint(ml_livraison_bp, url_prefix="/api/ml")
 
 @app.route("/api/health")
 def health():

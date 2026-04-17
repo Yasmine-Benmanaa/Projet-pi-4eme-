@@ -4,7 +4,8 @@ import { ChatbotComponent }      from './components/chatbot/chatbot.component';
 import { PredictionComponent }   from './components/prediction/prediction.component';
 import { IntelligenceComponent } from './components/intelligence/intelligence.component';
 import { MlVentesComponent }     from './components/ml-ventes/ml-ventes.component';
-import { DecisionalComponent }       from './components/decisional/decisional.component';
+import { MlLivraisonComponent }  from './components/ml-livraison/ml-livraison.component';
+
 
 export const routes: Routes = [
   { path: '',              component: DashboardComponent },
@@ -12,6 +13,7 @@ export const routes: Routes = [
   { path: 'prediction',    component: PredictionComponent },
   { path: 'intelligence',  component: IntelligenceComponent },
   { path: 'ml-ventes',     component: MlVentesComponent },
-  { path: 'decisional',        component: DecisionalComponent },
+  { path: 'ml-livraison',  component: MlLivraisonComponent },
+
   { path: '**',                redirectTo: '' }
 ];

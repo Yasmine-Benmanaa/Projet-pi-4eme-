@@ -9,13 +9,23 @@
         <p>{{ theme.t('pred.subtitle') }}</p>
       </div>
     </div>
+    <div class="header-tabs">
+      <button [class.active]="isCaTab()" (click)="setTab('ca')">
+        <i class="fa-solid fa-chart-line"></i> {{ theme.t('pred.tab.ca') || 'Prédiction CA' }}
+      </button>
+      <button [class.active]="isDemandTab()" (click)="setTab('demand')">
+        <i class="fa-solid fa-boxes-stacked"></i> {{ theme.t('pred.tab.demand') || 'Prédiction Demande' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ========== PRÉDICTION CA ========== -->
+  <ng-container *ngIf="isCaTab()">
     <div class="header-controls">
       <div class="control-group">
         <label>{{ theme.t('pred.method') }}</label>
         <select [(ngModel)]="method" (change)="loadPrediction()">
           <option value="arima">ARIMA</option>
-          <option value="moving_average">{{ theme.t('pred.method.moving_average') }}</option>
-          <option value="exp_smoothing">{{ theme.t('pred.method.exp_smoothing') }}</option>
         </select>
       </div>
       <div class="control-group">
@@ -39,118 +49,302 @@
         <span *ngIf="loading">{{ theme.t('pred.computing') }}</span>
       </button>
     </div>
-  </div>
 
-  <!-- Loading -->
-  <div class="loading-state" *ngIf="loading">
-    <div class="loader-ring"></div>
-    <p>{{ theme.t('pred.training') }} {{ method | uppercase }}...</p>
-  </div>
-
-  <!-- Error -->
-  <div class="error-state" *ngIf="!loading && error">
-    <div class="error-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
-    <p>{{ error }}</p>
-    <small>{{ theme.t('pred.flask_hint') }}</small>
-    <button (click)="loadPrediction()">{{ theme.t('pred.retry') }}</button>
-  </div>
-
-  <!-- Content -->
-  <div class="content" *ngIf="!loading && !error && data">
-
-    <!-- Stats row -->
-    <div class="stats-row">
-      <div class="method-badge">
-        <span><i class="fa-solid fa-robot"></i></span>
-        {{ theme.t('pred.model') }} <strong>{{ data.method }}</strong>
-      </div>
-      <div class="stat-card">
-        <div class="stat-val">{{ formatVal(avgActual) }}</div>
-        <div class="stat-lbl">{{ theme.t('pred.stat.avg_actual') }}</div>
-      </div>
-      <div class="stat-card accent">
-        <div class="stat-val">{{ formatVal(avgForecast) }}</div>
-        <div class="stat-lbl">{{ theme.t('pred.stat.avg_forecast') }}</div>
-      </div>
-      <div class="stat-card" [class.positive]="trend > 0" [class.negative]="trend < 0">
-        <div class="stat-val">{{ trend > 0 ? '+' : '' }}{{ trend }}%</div>
-        <div class="stat-lbl">{{ theme.t('pred.stat.trend') }}</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-val">{{ forecastCount }}</div>
-        <div class="stat-lbl">{{ theme.t('pred.stat.forecast_count') }}</div>
-      </div>
+    <div class="loading-state" *ngIf="loading">
+      <div class="loader-ring"></div>
+      <p>{{ theme.t('pred.training') }} {{ method | uppercase }}...</p>
     </div>
 
-    <!-- Chart -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <h3>{{ theme.t('pred.chart.title') }}</h3>
-        <div class="chart-legend">
-          <span class="leg-item"><span class="leg-dot navy"></span> {{ theme.t('pred.chart.actual') }}</span>
-          <span class="leg-item"><span class="leg-dot teal"></span> {{ theme.t('pred.chart.forecast') }}</span>
-          <span class="leg-item"><span class="leg-area"></span> {{ theme.t('pred.chart.interval') }}</span>
+    <div class="error-state" *ngIf="!loading && error">
+      <div class="error-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <p>{{ error }}</p>
+      <small>{{ theme.t('pred.flask_hint') }}</small>
+      <button (click)="loadPrediction()">{{ theme.t('pred.retry') }}</button>
+    </div>
+
+    <div class="content" *ngIf="!loading && !error && data">
+      <div class="stats-row">
+     
+        <div class="stat-card">
+          <div class="stat-val">{{ formatVal(avgActual) }}</div>
+          <div class="stat-lbl">{{ theme.t('pred.stat.avg_actual') }}</div>
         </div>
-      </div>
-      <canvas #chartCanvas height="180"></canvas>
-    </div>
-
-    <!-- Table + Top products -->
-    <div class="forecast-section">
-      <div class="forecast-card">
-        <h3><i class="fa-solid fa-calendar-days"></i> {{ theme.t('pred.table.title') }}</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>{{ theme.t('pred.table.month') }}</th>
-                <th>{{ theme.t('pred.table.actual') }}</th>
-                <th>{{ theme.t('pred.table.forecast') }}</th>
-                <th>{{ theme.t('pred.table.lower') }}</th>
-                <th>{{ theme.t('pred.table.upper') }}</th>
-                <th>{{ theme.t('pred.table.status') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let row of data.data" [class.forecast-row]="row.is_forecast">
-                <td class="date-cell">{{ row.label }}</td>
-                <td>{{ row.actual !== null ? formatVal(row.actual) : '—' }}</td>
-                <td class="pred-val">{{ formatVal(row.predicted) }}</td>
-                <td class="muted">{{ row.lower !== null ? formatVal(row.lower) : '—' }}</td>
-                <td class="muted">{{ row.upper !== null ? formatVal(row.upper) : '—' }}</td>
-                <td>
-                  <span class="status-pill" [class.forecast]="row.is_forecast">
-                    <ng-container *ngIf="row.is_forecast"><i class="fa-solid fa-chart-line"></i> {{ theme.t('pred.status.forecast') }}</ng-container>
-                    <ng-container *ngIf="!row.is_forecast"><i class="fa-solid fa-circle-check"></i> {{ theme.t('pred.status.actual') }}</ng-container>
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="stat-card accent">
+          <div class="stat-val">{{ formatVal(avgForecast) }}</div>
+          <div class="stat-lbl">{{ theme.t('pred.stat.avg_forecast') }}</div>
+        </div>
+        <div class="stat-card" [class.positive]="trend > 0" [class.negative]="trend < 0">
+          <div class="stat-val">{{ trend > 0 ? '+' : '' }}{{ trend }}%</div>
+          <div class="stat-lbl">{{ theme.t('pred.stat.trend') }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">{{ forecastCount }}</div>
+          <div class="stat-lbl">{{ theme.t('pred.stat.forecast_count') }}</div>
         </div>
       </div>
 
-      <div class="products-card" *ngIf="topProducts.length">
-        <h3><i class="fa-solid fa-trophy"></i> {{ theme.t('pred.top.title') }}</h3>
-        <div class="product-list">
-          <div class="product-item" *ngFor="let p of topProducts; let i = index">
-            <div class="product-rank">#{{ i+1 }}</div>
-            <div class="product-info">
-              <div class="product-name">{{ p.produit }}</div>
-              <div class="product-sub">{{ theme.t('pred.top.hist_ca') }} {{ formatVal(p.ca_historique) }} TND</div>
-            </div>
-            <div class="product-pred">
-              <div class="pred-amount">{{ formatVal(p.prediction_next_month) }}</div>
-              <div class="pred-lbl">{{ theme.t('pred.top.next_month') }}</div>
-            </div>
-            <div class="product-trend" [class.up]="p.tendance==='hausse'" [class.down]="p.tendance==='baisse'">
-              {{ p.tendance === 'hausse' ? '↗' : '↘' }}
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>{{ theme.t('pred.chart.title') }}</h3>
+          <div class="chart-legend">
+            <span class="leg-item"><span class="leg-dot navy"></span> {{ theme.t('pred.chart.actual') }}</span>
+            <span class="leg-item"><span class="leg-dot teal"></span> {{ theme.t('pred.chart.forecast') }}</span>
+            <span class="leg-item"><span class="leg-area"></span> {{ theme.t('pred.chart.interval') }}</span>
+          </div>
+        </div>
+        <canvas #chartCanvas height="180"></canvas>
+      </div>
+
+      <div class="forecast-section">
+        <div class="forecast-card">
+          <h3><i class="fa-solid fa-calendar-days"></i> {{ theme.t('pred.table.title') }}</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ theme.t('pred.table.month') }}</th>
+                  <th>{{ theme.t('pred.table.actual') }}</th>
+                  <th>{{ theme.t('pred.table.forecast') }}</th>
+                  <th>{{ theme.t('pred.table.lower') }}</th>
+                  <th>{{ theme.t('pred.table.upper') }}</th>
+                  <th>{{ theme.t('pred.table.status') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of data.data" [class.forecast-row]="row.is_forecast">
+                  <td class="date-cell">{{ row.label }}</td>
+                  <td>{{ row.actual !== null ? formatVal(row.actual) : '—' }}</td>
+                  <td class="pred-val">{{ formatVal(row.predicted) }}</td>
+                  <td class="muted">{{ row.lower !== null ? formatVal(row.lower) : '—' }}</td>
+                  <td class="muted">{{ row.upper !== null ? formatVal(row.upper) : '—' }}</td>
+                  <td>
+                    <span class="status-pill" [class.forecast]="row.is_forecast">
+                      <ng-container *ngIf="row.is_forecast"><i class="fa-solid fa-chart-line"></i> {{ theme.t('pred.status.forecast') }}</ng-container>
+                      <ng-container *ngIf="!row.is_forecast"><i class="fa-solid fa-circle-check"></i> {{ theme.t('pred.status.actual') }}</ng-container>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="products-card" *ngIf="topProducts.length">
+          <h3><i class="fa-solid fa-trophy"></i> {{ theme.t('pred.top.title') }}</h3>
+          <div class="product-list">
+            <div class="product-item" *ngFor="let p of topProducts; let i = index">
+              <div class="product-rank">#{{ i+1 }}</div>
+              <div class="product-info">
+                <div class="product-name">{{ p.produit }}</div>
+                <div class="product-sub">{{ theme.t('pred.top.hist_ca') }} {{ formatVal(p.ca_historique) }} TND</div>
+              </div>
+              <div class="product-pred">
+                <div class="pred-amount">{{ formatVal(p.prediction_next_month) }}</div>
+                <div class="pred-lbl">{{ theme.t('pred.top.next_month') }}</div>
+              </div>
+              <div class="product-trend" [class.up]="p.tendance==='hausse'" [class.down]="p.tendance==='baisse'">
+                {{ p.tendance === 'hausse' ? '↗' : '↘' }}
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
+  </ng-container>
 
-  </div>
+  <!-- ========== PRÉDICTION DEMANDE ========== -->
+  <ng-container *ngIf="isDemandTab()">
+    <div class="header-controls">
+      <div class="control-group">
+        <label>Catégorie</label>
+        <select [(ngModel)]="selectedCategory" (change)="onCategoryChange()">
+          <option value="">Toutes les catégories</option>
+          <option *ngFor="let c of demandCategories" [value]="c">{{ c }}</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Produit</label>
+        <select
+          [(ngModel)]="selectedProduct"
+          (change)="loadDemandPrediction()"
+          [compareWith]="compareProduct"
+          [disabled]="!selectedCategory"
+        >
+          <option [ngValue]="null">Sélectionner un produit</option>
+          <option *ngFor="let p of filteredDemandProducts" [ngValue]="p">{{ p.nom }}</option>
+        </select>
+        <small *ngIf="selectedCategory">
+          {{ filteredDemandProducts.length }} produit(s) dans {{ selectedCategory }}
+        </small>
+      </div>
+      <div class="control-group">
+        <label>Périodes</label>
+        <select [(ngModel)]="demandPeriods" (change)="loadDemandPrediction()">
+          <option [value]="3">3 mois</option>
+          <option [value]="6">6 mois</option>
+          <option [value]="12">12 mois</option>
+        </select>
+      </div>
+      <button class="btn-refresh" (click)="loadDemandPrediction()" [disabled]="demandLoading || !selectedProduct">
+        <span *ngIf="!demandLoading">Prédire</span>
+        <span *ngIf="demandLoading">Calcul...</span>
+      </button>
+    </div>
+
+    <!-- No product selected -->
+    <div class="empty-state" *ngIf="!demandLoading && !demandError && !demandData">
+      <div class="empty-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
+      <p>Sélectionnez une catégorie puis un produit pour voir les prévisions de demande</p>
+      <small *ngIf="demandProducts.length">{{ demandProducts.length }} produits disponibles</small>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="demandLoading">
+      <div class="loader-ring"></div>
+      <p>Entraînement des modèles (Régression Linéaire · Random Forest · ARIMA)...</p>
+    </div>
+
+    <!-- Error -->
+    <div class="error-state" *ngIf="!demandLoading && demandError">
+      <div class="error-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <p>{{ demandError }}</p>
+      <button (click)="loadDemandPrediction()">Réessayer</button>
+    </div>
+
+    <!-- Content -->
+    <div class="content" *ngIf="!demandLoading && !demandError && demandData">
+
+      <!-- Stats KPI row -->
+      <div class="stats-row">
+        <div class="method-badge">
+          <span><i class="fa-solid fa-robot"></i></span>
+          Meilleur modèle (RMSE min) : <strong>{{ demandData.modele_utilise }}</strong>
+        </div>
+        <div class="stat-card" [class.positive]="demandData.tendance_pct > 0" [class.negative]="demandData.tendance_pct < 0">
+          <div class="stat-val">{{ demandData.tendance_pct > 0 ? '+' : '' }}{{ demandData.tendance_pct }}%</div>
+          <div class="stat-lbl">Tendance</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">{{ demandData.total_prevu | number:'1.0-0' }}</div>
+          <div class="stat-lbl">Qté totale prévue</div>
+        </div>
+        <div class="stat-card accent">
+          <div class="stat-val">{{ demandData.ca_estime | number:'1.0-0' }} TND</div>
+          <div class="stat-lbl">CA estimé</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">{{ demandData.stock_securite | number:'1.0-0' }}</div>
+          <div class="stat-lbl">Stock sécurité</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">{{ demandData.prix_moyen_unitaire | number:'1.0-2' }} TND</div>
+          <div class="stat-lbl">Prix moyen/unité</div>
+        </div>
+      </div>
+
+      <!-- Conseil métier -->
+      <div class="conseil-card" *ngIf="demandData.conseil">
+        <div class="conseil-icon"><i class="fa-solid fa-lightbulb"></i></div>
+        <div class="conseil-body">
+          <div class="conseil-title">Conseil métier — {{ selectedProduct?.nom }}</div>
+          <p>{{ demandData.conseil }}</p>
+          <div class="conseil-meta">
+            <span *ngIf="demandData.pic_prevu" class="conseil-tag peak">
+              <i class="fa-solid fa-arrow-trend-up"></i>
+              Pic : {{ demandData.pic_prevu.label }} · {{ demandData.pic_prevu.qty | number:'1.0-0' }} unités
+            </span>
+            <span *ngIf="demandData.creux_prevu" class="conseil-tag trough">
+              <i class="fa-solid fa-arrow-trend-down"></i>
+              Creux : {{ demandData.creux_prevu.label }} · {{ demandData.creux_prevu.qty | number:'1.0-0' }} unités
+            </span>
+            <span class="conseil-tag appro">
+              <i class="fa-solid fa-truck"></i>
+              Appro avant : {{ demandData.mois_appro }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart historique + prévisions -->
+      <div class="chart-card demand-chart-card">
+        <div class="chart-header">
+          <h3><i class="fa-solid fa-chart-area"></i> Historique & Prévisions — {{ selectedProduct?.nom }}</h3>
+          <div class="chart-legend">
+            <span class="leg-item"><span class="leg-dot navy"></span> Historique réel</span>
+            <span class="leg-item"><span class="leg-dot teal"></span> Prévision {{ demandData.modele_utilise }}</span>
+          </div>
+        </div>
+        <canvas #demandChartCanvas height="160"></canvas>
+      </div>
+
+      <!-- Tableau + comparaison -->
+      <div class="forecast-section">
+        <div class="forecast-card">
+          <h3><i class="fa-solid fa-calendar-days"></i> Prévisions mensuelles — {{ selectedProduct?.nom }}</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Période</th>
+                  <th>Quantité prévue</th>
+                  <th>Modèle</th>
+                  <th>Tendance</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let f of demandData.forecasts; let i = index" class="forecast-row">
+                  <td class="date-cell">{{ f.label }}</td>
+                  <td class="pred-val">{{ f.qty_pred | number:'1.0-0' }}</td>
+                  <td><span class="status-pill forecast">{{ demandData.modele_utilise }}</span></td>
+                  <td>
+                    <span class="status-pill"
+                          [class.positive]="demandData.tendance_pct > 0"
+                          [class.negative]="demandData.tendance_pct < 0">
+                      {{ demandData.tendance }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Comparaison passé/prévu -->
+        <div class="products-card">
+          <h3><i class="fa-solid fa-scale-balanced"></i> Synthèse comparée</h3>
+          <div class="comparison-list">
+            <div class="comparison-item">
+              <div class="cmp-label">Historique disponible</div>
+              <div class="cmp-val">{{ demandData.nb_mois_historique }} mois</div>
+            </div>
+            <div class="comparison-item">
+              <div class="cmp-label">Passé ({{ demandData.periods }} mois)</div>
+              <div class="cmp-val">{{ demandData.total_passe | number:'1.0-0' }} unités</div>
+            </div>
+            <div class="comparison-item">
+              <div class="cmp-label">Prévu ({{ demandData.periods }} mois)</div>
+              <div class="cmp-val pred-val">{{ demandData.total_prevu | number:'1.0-0' }} unités</div>
+            </div>
+            <div class="comparison-item">
+              <div class="cmp-label">Évolution vs passé</div>
+              <div class="cmp-val"
+                   [class.positive]="demandData.vs_passe_pct > 0"
+                   [class.negative]="demandData.vs_passe_pct < 0">
+                {{ demandData.vs_passe_pct > 0 ? '+' : '' }}{{ demandData.vs_passe_pct }}%
+              </div>
+            </div>
+            <div class="comparison-item">
+              <div class="cmp-label">CA estimé total</div>
+              <div class="cmp-val pred-val">{{ demandData.ca_estime | number:'1.0-2' }} TND</div>
+            </div>
+            <div class="comparison-item highlight">
+              <div class="cmp-label">Stock sécurité / mois</div>
+              <div class="cmp-val">{{ demandData.stock_securite | number:'1.0-0' }} unités</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
 </div>
-

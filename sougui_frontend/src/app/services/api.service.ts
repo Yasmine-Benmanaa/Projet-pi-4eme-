@@ -108,6 +108,26 @@ export class ApiService {
     return this.http.get(`${this.base}/ml/promo/calendrier`);
   }
 
+  /** Objectifs notebook Livraison + meilleurs modèles appliqués */
+  getLivraisonObjectifs(): Observable<any> {
+    return this.http.get(`${this.base}/ml/livraison/objectifs`);
+  }
+
+  /** Détection des anomalies dans les commandes, factures ou transactions financières */
+  getLivraisonAnomalies(): Observable<any> {
+    return this.http.get(`${this.base}/ml/livraison/anomalies`);
+  }
+
+  /** Optimisation des flux financiers : CA par mode paiement, régularité, alertes TVA */
+  getLivraisonFluxFinanciers(): Observable<any> {
+    return this.http.get(`${this.base}/ml/livraison/flux`);
+  }
+
+  /** Gestion logistique & financière : ruptures de stock, délais, virements fournisseurs */
+  getLivraisonLogistiqueFinanciere(): Observable<any> {
+    return this.http.get(`${this.base}/ml/livraison/logistique`);
+  }
+
   // ── Décisionnel Avancé ────────────────────────────────────────────────────
 
   /** Score de Santé Commerciale Global (0–100) + sous-indicateurs */
@@ -140,4 +160,24 @@ export class ApiService {
       periods,
     });
   }
+  // ── ML Livraison — nouveaux objectifs ─────────────────────────────────────
+
+getLivraisonSegmentation(): Observable<any> {
+  return this.http.get(`${this.base}/ml/livraison/segmentation`);
+}
+getLivraisonPrevision(periods = 6): Observable<any> {
+  return this.http.get(`${this.base}/ml/livraison/prevision-commandes?periods=${periods}`);
+}
+getLivraisonPredictionMontant(): Observable<any> {
+  return this.http.get(`${this.base}/ml/livraison/prediction-montant`);
+}
+getLivraisonScoreRisque(): Observable<any> {
+  return this.http.get(`${this.base}/ml/livraison/score-risque`);
+}
+getLivraisonPackaging(): Observable<any> {
+  return this.http.get(`${this.base}/ml/livraison/packaging`);
+}
+getLivraisonGeospatial(): Observable<any> {
+  return this.http.get(`${this.base}/ml/livraison/geospatial`);
+}
 }
