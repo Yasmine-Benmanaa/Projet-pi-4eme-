@@ -1,0 +1,8 @@
+scenario,mois,est_ramadan,est_haute_saison,prix_multiplicateur,ca_unitaire_prevu,ca_total_prevu,n_transactions,impact_vs_baseline
+📊 Baseline (référence),05/2026,False,False,1.0,99.29,99293.96,1000,0.0
+☪️  Promo Ramadan,05/2026,True,False,1.0,99.29,99293.96,1000,0.0
+🔥 Haute Saison (Été),05/2026,False,True,1.0,97.84,117405.36,1200,18.24
+📉 Prix +15%,05/2026,False,False,1.15,100.24,90218.3,900,-9.14
+📈 Prix -10% (promotion),05/2026,False,False,0.9,98.93,108826.55,1100,9.6
+🧊 Basse Saison,05/2026,False,False,1.0,99.29,79435.17,800,-20.0
+🎯 Ramadan + Stock Optimisé,05/2026,True,False,1.0,99.29,109223.35,1100,10.0

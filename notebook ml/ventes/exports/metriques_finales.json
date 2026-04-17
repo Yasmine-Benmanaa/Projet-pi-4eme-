@@ -1,0 +1,31 @@
+{
+  "CA Global": {
+    "Moyenne Mobile": {
+      "MAE": 4005.42,
+      "RMSE": 5140.96,
+      "MAPE": 1971.99
+    },
+    "RF Calendaire": {
+      "MAE": 4644.44,
+      "RMSE": 5020.66,
+      "MAPE": 1897.45
+    }
+  },
+  "What-If RF": {
+    "MAE": 21.65,
+    "RMSE": 25.85,
+    "MAPE": 28.5
+  },
+  "Clustering": {
+    "KMeans": {
+      "Silhouette": 0.2558738247784904,
+      "Davies-Bouldin": 0.9769133483878765
+    },
+    "Agglomerative": {
+      "Silhouette": 0.22393939383595748,
+      "Davies-Bouldin": 1.020701296309315
+    }
+  },
+  "Meilleur mod\u00e8le CA": "RF Calendaire",
+  "Meilleur mod\u00e8le clustering": "DBSCAN"
+}
