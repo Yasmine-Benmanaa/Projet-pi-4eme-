@@ -145,7 +145,8 @@ def get_calendrier_promo():
             "Placez-le dans 'notebook ml/ventes/' à la racine du projet, "
             "ou copiez-le dans le dossier 'services/'."
         )
-    df = pd.read_csv(_CALENDRIER)
+    # Le fichier CSV contient des caractères accentués (ex. é) encodés en CP1252/Latin-1.
+    df = pd.read_csv(_CALENDRIER, encoding="latin-1")
     df["mois_nom"] = df["month"].map(_MOIS_NOMS)
     df["periode"]  = df["year"].astype(str) + "-" + df["month"].astype(str).str.zfill(2)
     df["ca_ht"]    = df["ca_ht"].round(2)

@@ -8,10 +8,41 @@
       </div>
       <p class="mlv-subtitle">Intelligence opérationnelle — Logistique & Finance</p>
     </div>
-    <button class="mlv-btn-refresh" (click)="load()" [disabled]="loading">
-      <span class="refresh-icon">↻</span>
-      {{ loading ? 'Actualisation...' : 'Actualiser' }}
-    </button>
+
+    <!-- ── Barre filtres temporels + bouton refresh ───────────────────── -->
+    <div class="mlv-header-controls">
+
+      <!-- Filtre : Mois à prévoir -->
+      <div class="time-filter-group">
+        <span class="time-filter-label">Mois à prévoir</span>
+        <div class="time-filter-pills">
+          <button type="button" class="time-pill" *ngFor="let opt of forecastOptions"
+            [class.active]="forecastMonths === opt.value" (click)="setForecastMonths(opt.value)">
+            {{ opt.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Séparateur vertical -->
+      <div class="time-filter-sep"></div>
+
+      <!-- Filtre : Historique -->
+      <div class="time-filter-group">
+        <span class="time-filter-label">Historique</span>
+        <div class="time-filter-pills">
+          <button type="button" class="time-pill" *ngFor="let opt of historyOptions"
+            [class.active]="historyMonths === opt.value" (click)="setHistoryMonths(opt.value)">
+            {{ opt.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Bouton refresh -->
+      <button class="mlv-btn-refresh" (click)="load()" [disabled]="loading">
+        <span class="refresh-icon">↻</span>
+        {{ loading ? 'Actualisation...' : 'Actualiser' }}
+      </button>
+    </div>
   </div>
 
   <div class="mlv-loading" *ngIf="loading">
@@ -22,7 +53,6 @@
   <div class="mlv-error" *ngIf="!loading && error">{{ error }}</div>
 
   <ng-container *ngIf="!loading && !error && objectifs().length">
-
 
     <!-- Filtres catégorie -->
     <div class="mlv-filters">
@@ -38,15 +68,11 @@
     </div>
 
     <div class="mlv-workspace">
-      <!-- Sidebar navigation — vrais boutons pour garantir les clics -->
+      <!-- Sidebar navigation -->
       <aside class="mlv-sidebar">
         <div class="sidebar-label">Objectifs business</div>
-        <button
-          type="button"
-          class="nav-item"
-          *ngFor="let o of filteredObjectifs(); let i = index; trackBy: trackById"
-          [class.active]="isSelected(o.id)"
-          (click)="selectObjectif(o.id)">
+        <button type="button" class="nav-item" *ngFor="let o of filteredObjectifs(); let i = index; trackBy: trackById"
+          [class.active]="isSelected(o.id)" (click)="selectObjectif(o.id)">
           <span class="nav-index" [class.nav-index-active]="isSelected(o.id)">{{ i + 1 }}</span>
           <span class="nav-main">
             <strong>{{ displayTitle(o) }}</strong>
@@ -60,225 +86,406 @@
         </button>
       </aside>
 
-      <!-- Detail panel — always present in DOM to hold grid column 2 -->
+      <!-- Detail panel -->
       <section class="mlv-detail">
         <ng-container *ngIf="currentObjectif() as o">
 
-        <div class="detail-header">
-          <div class="detail-header-left">
-            <div class="detail-category-bar" [ngClass]="displayCategorieClass(o)">
-              {{ displayCategorie(o) }}
-            </div>
-            <h2>{{ displayTitle(o) }}</h2>
-            <p class="detail-sub">{{ displaySubtitle(o) }}</p>
-          </div>
-          <div class="detail-header-right">
-            <div class="business-value-card">
-              <span class="bv-icon">💡</span>
-              <span class="bv-text">{{ displayBusinessValue(o) }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="detail-note warn" *ngIf="o.resultat?.error">⚠️ {{ o.resultat?.error }}</div>
-
-        <div class="metrics-grid" *ngIf="metricEntries(o).length">
-          <div class="metric-card" *ngFor="let m of metricEntries(o); trackBy: trackByKey">
-            <div class="metric-label">{{ formatMetricLabel(m.key) }}</div>
-            <div class="metric-value">{{ formatCell(m.value) }}</div>
-          </div>
-        </div>
-
-        <!-- Chart — canvas identifié par ID pour contourner les limites du ViewChild -->
-        <div class="panel" *ngIf="hasVisualData(o)">
-          <div class="panel-title">📊 Visualisation</div>
-          <div class="chart-wrap">
-            <canvas id="mlv-chart-canvas"></canvas>
-          </div>
-        </div>
-
-        <!-- Prévisions -->
-        <div class="panel" *ngIf="hasForecasts(o)">
-          <div class="panel-title">📅 Prévisions</div>
-          <div class="table-head">
-            <span>Période</span><span>Valeur projetée</span><span>Évolution</span>
-          </div>
-          <div class="table-row" *ngFor="let f of forecastsOf(o); let i = index">
-            <span>{{ f.periode }}</span>
-            <span class="metric-highlight">{{ formatCell(forecastValue(f)) }}</span>
-            <span class="obj-pill" [ngClass]="i > 0 ? 'blue-pill' : 'green-pill'">{{ trendVsPrev(forecastsOf(o), i) }}</span>
-          </div>
-        </div>
-
-        <!-- Zones logistiques -->
-        <div class="panel" *ngIf="hasZones(o) && !isFinancialObjectif(o)">
-          <div class="panel-title">🗺️ Risque par zone géographique</div>
-          <div class="zone-row" *ngFor="let z of zonesOf(o)">
-            <span class="zone-name">{{ z.region }}</span>
-            <div class="zone-bar">
-              <div class="zone-fill" [style.width.%]="z.risk_score" [style.background]="riskColor(z.risk_score)"></div>
-            </div>
-            <span class="obj-pill" [ngClass]="riskPill(z.risk_score)">{{ z.risk_score }}/100</span>
-          </div>
-        </div>
-
-        <!-- Clusters -->
-        <div class="panel" *ngIf="hasClusters(o)">
-          <div class="panel-title">📊 Analyse des groupes de commandes (KMeans)</div>
-          <p style="font-size:12px;color:#7b86a2;margin:0 0 12px;">
-            L'algorithme KMeans a automatiquement regroupé les commandes en {{ clustersOf(o).length }} profils distincts selon leur montant, quantité et fréquence.
-          </p>
-          <div class="cluster-grid">
-            <div class="cluster-card" *ngFor="let c of clustersOf(o); let i = index"
-                 [style.border-color]="clusterColors[i % clusterColors.length] + '44'">
-              <!-- En-tête coloré avec le titre métier -->
-              <div class="cluster-badge" [style.background]="clusterColors[i % clusterColors.length] + '18'" [style.color]="clusterColors[i % clusterColors.length]">
-                Profil {{ i + 1 }}/{{ clustersOf(o).length }}
+          <div class="detail-header">
+            <div class="detail-header-left">
+              <div class="detail-category-bar" [ngClass]="displayCategorieClass(o)">
+                {{ displayCategorie(o) }}
               </div>
-              <div class="cluster-title">{{ clusterTitle(c, i) }}</div>
-              <!-- Métriques clés -->
-              <div class="cluster-meta-grid">
-                <div class="cluster-meta-item">
-                  <span class="cluster-meta-label">Nb commandes</span>
-                  <span class="cluster-meta-val" [style.color]="clusterColors[i % clusterColors.length]">{{ c.nb_segments }}</span>
-                </div>
-                <div class="cluster-meta-item" *ngIf="clusterCaMoyen(c) !== undefined">
-                  <span class="cluster-meta-label">CA moyen</span>
-                  <span class="cluster-meta-val">{{ formatCell(clusterCaMoyen(c)!) }} TND</span>
-                </div>
-                <div class="cluster-meta-item" *ngIf="clusterQtyMoyenne(c) !== undefined">
-                  <span class="cluster-meta-label">Quantité moy.</span>
-                  <span class="cluster-meta-val">{{ formatCell(clusterQtyMoyenne(c)!) }} art.</span>
-                </div>
+              <h2>{{ displayTitle(o) }}</h2>
+              <p class="detail-sub">{{ displaySubtitle(o) }}</p>
+            </div>
+            <div class="detail-header-right">
+              <!-- Badges filtres actifs -->
+              <div class="active-filters-row">
+                <span class="active-filter-chip forecast-chip">
+                  📅 Prévision : <strong>{{ forecastMonths }} mois</strong>
+                </span>
+                <span class="active-filter-chip history-chip">
+                  🕓 Historique : <strong>{{ historyMonths }} mois</strong>
+                </span>
               </div>
-              <!-- Poids du segment -->
-              <div class="cluster-bar-row">
-                <div class="zone-bar" style="flex:1">
-                  <div class="zone-fill" [style.width.%]="clusterPct(c, o)" [style.background]="clusterColors[i % clusterColors.length]"></div>
-                </div>
-                <span class="cluster-pct-label">{{ clusterPct(c, o) }}% des cmd</span>
+              <div class="business-value-card">
+                <span class="bv-icon">💡</span>
+                <span class="bv-text">{{ displayBusinessValue(o) }}</span>
               </div>
-              <!-- Recommandation opérationnelle -->
-              <div class="cluster-insight">👉 {{ clusterInsight(c, i) }}</div>
             </div>
           </div>
-        </div>
 
+          <div class="detail-note warn" *ngIf="o.resultat?.error">⚠️ {{ o.resultat?.error }}</div>
 
-
-        <!-- Anomalies financières -->
-        <ng-container *ngIf="o.id === 'anomalies_financieres'">
-          <div class="panel fin-panel" *ngIf="hasAnomalies(o)">
-            <div class="panel-title">🔍 Transactions suspectes — Top anomalies</div>
-            <div class="table-head compact">
-              <span>ID</span><span>Montant TTC</span><span>Écart prix</span><span>TVA réelle</span><span>Paiement</span><span>Score</span>
-            </div>
-            <div class="table-row compact" *ngFor="let a of anomaliesOf(o)">
-              <span class="mono">{{ a.id }}</span>
-              <span>{{ formatCell(a.montant_ttc) }} TND</span>
-              <span [class.text-danger]="a.ecart_prix_unitaire > 10">{{ formatCell(a.ecart_prix_unitaire) }}</span>
-              <span [class.text-danger]="a.taux_tva_reel < 0 || a.taux_tva_reel > 25">{{ a.taux_tva_reel }}%</span>
-              <span>{{ a.mode_paiement }}</span>
-              <span class="obj-pill" [ngClass]="riskPill(a.score_anomalie)">{{ a.score_anomalie }}/100</span>
+          <div class="metrics-grid" *ngIf="metricEntries(o).length">
+            <div class="metric-card" *ngFor="let m of metricEntries(o); trackBy: trackByKey">
+              <div class="metric-label">{{ formatMetricLabel(m.key) }}</div>
+              <div class="metric-value">{{ formatCell(m.value) }}</div>
             </div>
           </div>
-          <div class="panel fin-panel" *ngIf="hasZones(o)">
-            <div class="panel-title">📊 Anomalies par mode de paiement</div>
+
+          <!-- Prévisions filtrées par forecastMonths -->
+          <div class="panel" *ngIf="hasForecasts(o)">
+            <div class="panel-title">
+              📅 Prévisions
+              <span class="panel-filter-badge">{{ forecastMonths }} mois</span>
+            </div>
+            <div class="table-head">
+              <span>Période</span><span>Valeur projetée</span><span>Évolution</span>
+            </div>
+            <div class="table-row" *ngFor="let f of forecastsOf(o); let i = index">
+              <span>{{ f.periode }}</span>
+              <span class="metric-highlight">{{ formatCell(forecastValue(f)) }}</span>
+              <span class="obj-pill" [ngClass]="i > 0 ? 'blue-pill' : 'green-pill'">{{ trendVsPrev(forecastsOf(o), i)
+                }}</span>
+            </div>
+          </div>
+
+          <!-- Zones logistiques filtrées par historyMonths -->
+          <div class="panel" *ngIf="hasZones(o) && !isFinancialObjectif(o)">
+            <div class="panel-title">
+              🗺️ Risque par zone géographique
+              <span class="panel-filter-badge">{{ historyMonths }} zones</span>
+            </div>
             <div class="zone-row" *ngFor="let z of zonesOf(o)">
               <span class="zone-name">{{ z.region }}</span>
               <div class="zone-bar">
-                <div class="zone-fill" [style.width.%]="z.risk_score" [style.background]="riskColor(z.risk_score)"></div>
+                <div class="zone-fill" [style.width.%]="z.risk_score" [style.background]="riskColor(z.risk_score)">
+                </div>
               </div>
-              <span class="obj-pill" [ngClass]="riskPill(z.risk_score)">{{ z.nb_livraisons }} cas</span>
+              <span class="obj-pill" [ngClass]="riskPill(z.risk_score)">{{ z.risk_score }}/100</span>
+            </div>
+
+            <!-- Carte interactive Tunisie -->
+            <div class="risk-map-wrapper" *ngIf="zonesOf(o).length">
+              <!-- Debug info -->
+              <div style="font-size: 11px; color: #999; margin-bottom: 8px;">
+                [DEBUG] Zones: {{ zonesOf(o).length }} | Current objectif: {{ currentObjectif()?.id }} | Is financial:
+                {{ isFinancialObjectif(o) }}
+              </div>
+              <div #riskMapContainer class="risk-map-container"></div>
+              <div class="risk-map-legend">
+                <div class="legend-item">
+                  <span class="legend-color" style="background: #2a9d5c;"></span>
+                  <span>Faible risque (&lt; 33)</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-color" style="background: #378ADD;"></span>
+                  <span>Risque moyen (33-66)</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-color" style="background: #FF9975;"></span>
+                  <span>Risque élevé (&gt; 66)</span>
+                </div>
+              </div>
             </div>
           </div>
-        </ng-container>
 
-        <!-- Flux financiers -->
-        <ng-container *ngIf="o.id === 'flux_financiers'">
-          <div class="panel fin-panel" *ngIf="hasRegularite(o)">
-            <div class="panel-title">💳 Régularité des paiements par mode</div>
-            <div class="reg-grid">
-              <div class="reg-card" *ngFor="let r of regulariteOf(o)">
-                <div class="reg-mode">{{ r.mode }}</div>
-                <div class="reg-score-wrap">
-                  <div class="zone-bar">
-                    <div class="zone-fill" [style.width.%]="r.score_regularite" [style.background]="riskColor(r.score_regularite)"></div>
+          <!-- Clusters -->
+          <div class="panel" *ngIf="hasClusters(o)">
+            <div class="panel-title">📊 Analyse des groupes de commandes (KMeans)</div>
+            <p style="font-size:12px;color:#7b86a2;margin:0 0 12px;">
+              L'algorithme KMeans a automatiquement regroupé les commandes en {{ clustersOf(o).length }} profils
+              distincts selon leur montant, quantité et fréquence.
+            </p>
+            <div class="cluster-grid">
+              <div class="cluster-card" *ngFor="let c of clustersOf(o); let i = index"
+                [style.border-color]="clusterColors[i % clusterColors.length] + '44'">
+                <div class="cluster-badge" [style.background]="clusterColors[i % clusterColors.length] + '18'"
+                  [style.color]="clusterColors[i % clusterColors.length]">
+                  Profil {{ i + 1 }}/{{ clustersOf(o).length }}
+                </div>
+                <div class="cluster-title">{{ clusterTitle(c, i) }}</div>
+                <div class="cluster-meta-grid">
+                  <div class="cluster-meta-item">
+                    <span class="cluster-meta-label">Nb commandes</span>
+                    <span class="cluster-meta-val" [style.color]="clusterColors[i % clusterColors.length]">{{
+                      c.nb_segments }}</span>
                   </div>
-                  <span class="obj-pill" [ngClass]="riskPill(r.score_regularite)">{{ r.score_regularite }}/100</span>
+                  <div class="cluster-meta-item" *ngIf="clusterCaMoyen(c) !== undefined">
+                    <span class="cluster-meta-label">CA moyen</span>
+                    <span class="cluster-meta-val">{{ formatCell(clusterCaMoyen(c)!) }} TND</span>
+                  </div>
+                  <div class="cluster-meta-item" *ngIf="clusterQtyMoyenne(c) !== undefined">
+                    <span class="cluster-meta-label">Quantité moy.</span>
+                    <span class="cluster-meta-val">{{ formatCell(clusterQtyMoyenne(c)!) }} art.</span>
+                  </div>
                 </div>
-                <div class="reg-meta">
-                  CA total : <strong>{{ formatCell(r.ca_total) }} TND</strong> · {{ r.nb_mois }} mois
+                <div class="cluster-bar-row">
+                  <div class="zone-bar" style="flex:1">
+                    <div class="zone-fill" [style.width.%]="clusterPct(c, o)"
+                      [style.background]="clusterColors[i % clusterColors.length]"></div>
+                  </div>
+                  <span class="cluster-pct-label">{{ clusterPct(c, o) }}% des cmd</span>
                 </div>
+                <div class="cluster-insight">👉 {{ clusterInsight(c, i) }}</div>
               </div>
             </div>
           </div>
-          <div class="panel fin-panel" *ngIf="hasAlerteTva(o)">
-            <div class="panel-title">⚠️ Alertes TVA suspectes</div>
-            <div class="table-head compact">
-              <span>ID</span><span>Montant HT</span><span>Montant TTC</span><span>TVA réelle</span><span>Mode</span>
-            </div>
-            <div class="table-row compact" *ngFor="let a of alertesTvaOf(o)">
-              <span class="mono">{{ a.id }}</span>
-              <span>{{ formatCell(a.montant_ht) }}</span>
-              <span>{{ formatCell(a.montant_ttc) }}</span>
-              <span class="text-danger">{{ a.taux_tva_reel }}%</span>
-              <span>{{ a.mode }}</span>
-            </div>
-          </div>
-        </ng-container>
 
-        <!-- Gestion logistique & financière -->
-        <ng-container *ngIf="o.id === 'gestion_logistique_financiere'">
-          <div class="panel fin-panel" *ngIf="hasRuptures(o)">
-            <div class="panel-title">📦 Ruptures de stock imminentes</div>
-            <div class="table-head" style="grid-template-columns: 2fr 80px 70px 70px 110px;">
-              <span>Catégorie</span><span>Taux</span><span>Produits</span><span>Qté</span><span>Risque</span>
+          <!-- Anomalies financières -->
+          <ng-container *ngIf="o.id === 'anomalies_financieres'">
+            <div class="panel fin-panel" *ngIf="hasAnomalies(o)">
+              <div class="panel-title">🔍 Transactions suspectes — Top anomalies</div>
+              <div class="table-head compact">
+                <span>ID</span><span>Montant TTC</span><span>Écart prix</span><span>TVA
+                  réelle</span><span>Paiement</span><span>Score</span>
+              </div>
+              <div class="table-row compact" *ngFor="let a of anomaliesOf(o)">
+                <span class="mono">{{ a.id }}</span>
+                <span>{{ formatCell(a.montant_ttc) }} TND</span>
+                <span [class.text-danger]="a.ecart_prix_unitaire > 10">{{ formatCell(a.ecart_prix_unitaire) }}</span>
+                <span [class.text-danger]="a.taux_tva_reel < 0 || a.taux_tva_reel > 25">{{ a.taux_tva_reel }}%</span>
+                <span>{{ a.mode_paiement }}</span>
+                <span class="obj-pill" [ngClass]="riskPill(a.score_anomalie)">{{ a.score_anomalie }}/100</span>
+              </div>
             </div>
-            <div class="table-row" style="grid-template-columns: 2fr 80px 70px 70px 110px;"
-                 *ngFor="let r of rupturesOf(o)">
-              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ r.categorie }}</span>
-              <span [class.text-danger]="r.taux_rupture_pct >= 50" style="font-weight:700;">{{ r.taux_rupture_pct }}%</span>
-              <span>{{ r.nb_rupture }}</span>
-              <span>{{ formatCell(r.qte_vendue) }}</span>
-              <span class="risque-tag" [style.background]="ruptureColor(r.risque)">{{ r.risque }}</span>
-            </div>
-          </div>
-
-          <div class="panel fin-panel" *ngIf="hasDelais(o)">
-            <div class="panel-title">🚚 Délais par région × méthode</div>
-            <div class="table-head compact">
-              <span>Région</span><span>Méthode</span><span>Livraisons</span><span>CA total</span><span>Score délai</span>
-            </div>
-            <div class="table-row compact" *ngFor="let d of delaisOf(o)">
-              <span>{{ d.region }}</span>
-              <span>{{ d.methode }}</span>
-              <span>{{ d.nb_livraisons }}</span>
-              <span>{{ formatCell(d.ca_total) }}</span>
-              <span class="obj-pill" [ngClass]="riskPill(d.delai_score)">{{ d.delai_score }}</span>
-            </div>
-          </div>
-          <div class="panel fin-panel" *ngIf="hasVirements(o)">
-            <div class="panel-title">💸 Optimisation des virements fournisseurs</div>
-            <div class="table-head compact">
-              <span>Catégorie</span><span>Achats</span><span>Total</span><span>Poids</span><span>Recommandation</span>
-            </div>
-            <div class="table-row compact" *ngFor="let v of virementsOf(o)">
-              <span>{{ v.categorie }}</span>
-              <span>{{ v.nb_achats }}</span>
-              <span>{{ formatCell(v.total_achats) }} TND</span>
-              <span>
-                <div class="zone-bar mini">
-                  <div class="zone-fill" [style.width.%]="v.poids_pct" style="background:#6F7BFF"></div>
+            <div class="panel fin-panel" *ngIf="hasZones(o)">
+              <div class="panel-title">📊 Anomalies par mode de paiement</div>
+              <div class="zone-row" *ngFor="let z of zonesOf(o)">
+                <span class="zone-name">{{ z.region }}</span>
+                <div class="zone-bar">
+                  <div class="zone-fill" [style.width.%]="z.risk_score" [style.background]="riskColor(z.risk_score)">
+                  </div>
                 </div>
-                {{ v.poids_pct }}%
-              </span>
-              <span class="rec-chip">{{ v.recommandation }}</span>
+                <span class="obj-pill" [ngClass]="riskPill(z.risk_score)">{{ z.nb_livraisons }} cas</span>
+              </div>
             </div>
-          </div>
-        </ng-container>
+          </ng-container>
 
-        </ng-container> <!-- end *ngIf="currentObjectif() as o" -->
+          <!-- Flux financiers -->
+          <ng-container *ngIf="o.id === 'flux_financiers'">
+            <div class="panel fin-panel" *ngIf="hasRegularite(o)">
+              <div class="panel-title">💳 Régularité des paiements par mode</div>
+              <div class="reg-grid">
+                <div class="reg-card" *ngFor="let r of regulariteOf(o)">
+                  <div class="reg-mode">{{ r.mode }}</div>
+                  <div class="reg-score-wrap">
+                    <div class="zone-bar">
+                      <div class="zone-fill" [style.width.%]="r.score_regularite"
+                        [style.background]="riskColor(r.score_regularite)"></div>
+                    </div>
+                    <span class="obj-pill" [ngClass]="riskPill(r.score_regularite)">{{ r.score_regularite }}/100</span>
+                  </div>
+                  <div class="reg-meta">
+                    CA total : <strong>{{ formatCell(r.ca_total) }} TND</strong> · {{ r.nb_mois }} mois
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="panel fin-panel" *ngIf="hasAlerteTva(o)">
+              <div class="panel-title">⚠️ Alertes TVA suspectes</div>
+              <div class="table-head compact">
+                <span>ID</span><span>Montant HT</span><span>Montant TTC</span><span>TVA réelle</span><span>Mode</span>
+              </div>
+              <div class="table-row compact" *ngFor="let a of alertesTvaOf(o)">
+                <span class="mono">{{ a.id }}</span>
+                <span>{{ formatCell(a.montant_ht) }}</span>
+                <span>{{ formatCell(a.montant_ttc) }}</span>
+                <span class="text-danger">{{ a.taux_tva_reel }}%</span>
+                <span>{{ a.mode }}</span>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- Gestion logistique & financière -->
+          <ng-container *ngIf="o.id === 'gestion_logistique_financiere'">
+            <div class="panel fin-panel" *ngIf="hasRuptures(o)">
+              <div class="panel-title">📦 Ruptures de stock imminentes</div>
+              <div class="table-head" style="grid-template-columns: 2fr 80px 70px 70px 110px;">
+                <span>Catégorie</span><span>Taux</span><span>Produits</span><span>Qté</span><span>Risque</span>
+              </div>
+              <div class="table-row" style="grid-template-columns: 2fr 80px 70px 70px 110px;"
+                *ngFor="let r of rupturesOf(o)">
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ r.categorie }}</span>
+                <span [class.text-danger]="r.taux_rupture_pct >= 50" style="font-weight:700;">{{ r.taux_rupture_pct
+                  }}%</span>
+                <span>{{ r.nb_rupture }}</span>
+                <span>{{ formatCell(r.qte_vendue) }}</span>
+                <span class="risque-tag" [style.background]="ruptureColor(r.risque)">{{ r.risque }}</span>
+              </div>
+            </div>
+
+            <div class="panel fin-panel" *ngIf="hasDelais(o)">
+              <div class="panel-title">🚚 Délais par région × méthode</div>
+              <div class="table-head compact">
+                <span>Région</span><span>Méthode</span><span>Livraisons</span><span>CA total</span><span>Score
+                  délai</span>
+              </div>
+              <div class="table-row compact" *ngFor="let d of delaisOf(o)">
+                <span>{{ d.region }}</span>
+                <span>{{ d.methode }}</span>
+                <span>{{ d.nb_livraisons }}</span>
+                <span>{{ formatCell(d.ca_total) }}</span>
+                <span class="obj-pill" [ngClass]="riskPill(d.delai_score)">{{ d.delai_score }}</span>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- ╔══════════════════════════════════════════════════════════╗
+             ║        SMART PACKAGING RECOMMENDER                       ║
+             ╚══════════════════════════════════════════════════════════╝ -->
+          <ng-container *ngIf="o.id === 'packaging_recommender'">
+
+            <!-- Présentation des types d'emballage disponibles -->
+            <div class="pkg-types-row">
+              <div class="pkg-type-chip" *ngFor="let pt of packagingTypes" [style.background]="pt.colorLight"
+                [style.border-color]="pt.color + '55'">
+                <span class="pkg-chip-icon">{{ pt.icon }}</span>
+                <span class="pkg-chip-label" [style.color]="pt.color">{{ pt.label }}</span>
+              </div>
+            </div>
+
+            <!-- Formulaire de prédiction -->
+            <div class="panel pkg-form-panel">
+              <div class="panel-title">🔍 Paramètres de la livraison</div>
+
+              <div class="pkg-form-grid">
+
+                <!-- Catégorie produit -->
+                <div class="pkg-field">
+                  <label class="pkg-label" for="categorie-select">Catégorie produit <span class="req">*</span></label>
+                  <div class="pkg-select-wrap">
+                    <select id="categorie-select" class="pkg-select" [(ngModel)]="packagingInput.categorie"
+                      (ngModelChange)="onCategoryChange($event)">
+                      <option value="">— Sélectionner —</option>
+                      <option *ngFor="let cat of categoriesList" [value]="cat">{{ cat }}</option>
+                    </select>
+                    <span class="select-arrow">▾</span>
+                  </div>
+                </div>
+
+                <!-- Nom du produit -->
+                <div class="pkg-field pkg-field-wide">
+                  <label class="pkg-label" for="produit-select">Nom du produit <span class="req">*</span></label>
+                  <div class="pkg-select-wrap">
+                    <select id="produit-select" class="pkg-select" [(ngModel)]="packagingInput.produit"
+                      [disabled]="!packagingInput.categorie">
+                      <option value="">— Sélectionner un produit —</option>
+                      <option *ngFor="let prod of filteredProducts" [value]="prod.nom">{{ prod.nom }}</option>
+                    </select>
+                    <span class="select-arrow">▾</span>
+                  </div>
+                </div>
+
+                <!-- Prix unitaire -->
+                <div class="pkg-field">
+                  <label class="pkg-label">Prix unitaire (TND) <span class="req">*</span></label>
+                  <div class="pkg-input-icon-wrap">
+                    <span class="input-prefix">TND</span>
+                    <input type="number" class="pkg-input pkg-input-with-prefix" placeholder="0.00" min="0"
+                      [(ngModel)]="packagingInput.prix" />
+                  </div>
+                </div>
+
+                <!-- Quantité -->
+                <div class="pkg-field">
+                  <label class="pkg-label">Quantité <span class="req">*</span></label>
+                  <div class="pkg-input-icon-wrap">
+                    <span class="input-prefix">Qté</span>
+                    <input type="number" class="pkg-input pkg-input-with-prefix" placeholder="1" min="1"
+                      [(ngModel)]="packagingInput.quantite" />
+                  </div>
+                </div>
+
+                <!-- Gouvernorat de destination -->
+                <div class="pkg-field">
+                  <label class="pkg-label" for="gouvernorat-select">Gouvernorat de destination <span
+                      class="req">*</span></label>
+                  <div class="pkg-select-wrap">
+                    <select id="gouvernorat-select" class="pkg-select" [(ngModel)]="packagingInput.lieu">
+                      <option value="">— Choisir —</option>
+                      <option *ngFor="let g of gouvernoratsList" [value]="g">{{ g }}</option>
+                    </select>
+                    <span class="select-arrow">▾</span>
+                  </div>
+                </div>
+
+              </div><!-- /pkg-form-grid -->
+
+              <!-- Actions -->
+              <div class="pkg-actions">
+                <button type="button" class="pkg-btn-predict" [disabled]="!packagingFormValid() || packagingLoading"
+                  (click)="predictPackaging()">
+                  <span *ngIf="!packagingLoading">🎯 Prédire l'emballage</span>
+                  <span *ngIf="packagingLoading" class="pkg-spinner-inline">⟳ Analyse en cours...</span>
+                </button>
+              </div>
+
+              <!-- Erreur -->
+              <div class="detail-note warn" *ngIf="packagingError">⚠️ {{ packagingError }}</div>
+            </div><!-- /pkg-form-panel -->
+
+            <!-- Résultat de la prédiction -->
+            <div class="panel pkg-result-panel" *ngIf="packagingResult as r">
+
+              <!-- Alerte fragile -->
+              <div class="pkg-fragile-alert" *ngIf="r.fragileAlert">
+                ⚠️ Produit fragile détecté — étiquette <strong>FRAGILE</strong> obligatoire sur le colis
+              </div>
+
+              <!-- En-tête résultat -->
+              <div class="pkg-result-header">
+                <div class="pkg-result-primary" [style.background]="r.primary.colorLight"
+                  [style.border-color]="r.primary.color + '44'">
+                  <div class="pkg-result-icon">{{ r.primary.icon }}</div>
+                  <div class="pkg-result-info">
+                    <div class="pkg-result-label">Emballage recommandé</div>
+                    <div class="pkg-result-name" [style.color]="r.primary.color">{{ r.primary.label }}</div>
+                    <div class="pkg-result-desc">{{ r.primary.description }}</div>
+                  </div>
+                </div>
+
+                <!-- Emballage secondaire (si multi-label) -->
+                <div class="pkg-result-secondary" *ngIf="r.secondary" [style.background]="r.secondary.colorLight"
+                  [style.border-color]="r.secondary.color + '44'">
+                  <span class="pkg-result-icon-sm">{{ r.secondary.icon }}</span>
+                  <div>
+                    <div class="pkg-sec-label">Complément conseillé</div>
+                    <div class="pkg-sec-name" [style.color]="r.secondary.color">{{ r.secondary.label }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Scores -->
+              <div class="pkg-scores-row">
+                <!-- Score éco -->
+                <div class="pkg-score-card">
+                  <div class="pkg-score-label">Score environnemental 🌿</div>
+                  <div class="pkg-score-bar-wrap">
+                    <div class="pkg-score-bar">
+                      <div class="pkg-score-fill" [style.width.%]="r.ecoScore"
+                        [style.background]="r.ecoScore >= 70 ? '#2a9d5c' : r.ecoScore >= 45 ? '#378ADD' : '#FF9975'">
+                      </div>
+                    </div>
+                    <span class="pkg-score-val">{{ r.ecoScore }}/100</span>
+                  </div>
+                </div>
+                <!-- Coût -->
+                <div class="pkg-score-card pkg-score-cost">
+                  <div class="pkg-score-label">Estimation coût</div>
+                  <div class="pkg-cost-val">
+                    {{ packagingCostIcon(r.costEstimate) }}
+                    <span class="pkg-cost-text" [class]="'cost-' + r.costEstimate">{{ r.costEstimate | titlecase
+                      }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Raisonnement -->
+              <div class="pkg-reasoning">
+                <div class="pkg-reasoning-title">📋 Analyse de la décision</div>
+                <div class="pkg-reasoning-item" *ngFor="let reason of r.reasoning">
+                  <span class="pkg-reasoning-dot">→</span>
+                  {{ reason }}
+                </div>
+              </div>
+
+            </div><!-- /pkg-result-panel -->
+
+          </ng-container><!-- /packaging_recommender -->
+
+        </ng-container>
       </section>
     </div>
   </ng-container>

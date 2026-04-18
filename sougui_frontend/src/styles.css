@@ -1,66 +1,90 @@
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Playfair+Display:wght@700&display=swap');
+@import url('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
 
 :root {
   /* Sougui.TN Brand Colors — Charte officielle sougui.tn */
-  --navy:        #2B3080;   /* Bleu indigo profond — cercles catégories, nav, badges */
-  --navy-dark:   #1D2460;   /* Bleu très foncé — hover, ombres */
-  --navy-light:  #3642B0;   /* Bleu moyen — variantes */
-  --teal:        #FF9975;   /* Saumon-orangé Sougui — accent principal (badges, CTA, highlights) */
-  --teal-dark:   #E8845E;   /* Version foncée — hover */
-  --coral:       #C0392B;   /* Rouge erreur / alerte */
-  --orange:      #FF9975;   /* Saumon-orangé Sougui — identique à --teal */
-  --orange-light:#FFBFA8;   /* Version claire — badges secondaires */
-  --white:       #FFFFFF;
-  --gray-light:  #F5F6FA;   /* Fond général très léger */
-  --gray:        #8892B0;
-  --text-dark:   #1a2340;
-  --text-body:   #4a5568;
+  --navy: #2B3080;
+  /* Bleu indigo profond — cercles catégories, nav, badges */
+  --navy-dark: #1D2460;
+  /* Bleu très foncé — hover, ombres */
+  --navy-light: #3642B0;
+  /* Bleu moyen — variantes */
+  --teal: #FF9975;
+  /* Saumon-orangé Sougui — accent principal (badges, CTA, highlights) */
+  --teal-dark: #E8845E;
+  /* Version foncée — hover */
+  --coral: #C0392B;
+  /* Rouge erreur / alerte */
+  --orange: #FF9975;
+  /* Saumon-orangé Sougui — identique à --teal */
+  --orange-light: #FFBFA8;
+  /* Version claire — badges secondaires */
+  --white: #FFFFFF;
+  --gray-light: #F5F6FA;
+  /* Fond général très léger */
+  --gray: #8892B0;
+  --text-dark: #1a2340;
+  --text-body: #4a5568;
 
   /* Semantic */
-  --bg:          var(--gray-light);
-  --card-bg:     #FFFFFF;
-  --border:      rgba(43, 48, 128, 0.1);
-  --shadow:      0 4px 24px rgba(43,48,128,0.10);
-  --shadow-lg:   0 8px 40px rgba(43,48,128,0.16);
+  --bg: var(--gray-light);
+  --card-bg: #FFFFFF;
+  --border: rgba(43, 48, 128, 0.1);
+  --shadow: 0 4px 24px rgba(43, 48, 128, 0.10);
+  --shadow-lg: 0 8px 40px rgba(43, 48, 128, 0.16);
 }
 
 /* ── Dark Mode ──────────────────────────────────────────────── */
 [data-theme="dark"] {
-  --bg:        #0f1117;
-  --card-bg:   #1a1f2e;
-  --white:     #1a1f2e;
-  --border:    rgba(255, 255, 255, 0.08);
-  --shadow:    0 4px 24px rgba(0,0,0,0.40);
-  --shadow-lg: 0 8px 40px rgba(0,0,0,0.55);
+  --bg: #0f1117;
+  --card-bg: #1a1f2e;
+  --white: #1a1f2e;
+  --border: rgba(255, 255, 255, 0.08);
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.40);
+  --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.55);
   --text-dark: #e2e8f0;
   --text-body: #a0aec0;
   --gray-light: #13171f;
-  --gray:       #718096;
-  --navy:       #7b8cde;
-  --navy-dark:  #a0adf0;
+  --gray: #718096;
+  --navy: #7b8cde;
+  --navy-dark: #a0adf0;
 }
 
 /* ── Toggle buttons (theme & lang) ─────────────────────────── */
 .toggle-btn {
-  display: flex; align-items: center; gap: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   padding: 0.4rem 0.85rem;
-  background: rgba(255,255,255,0.08);
-  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 20px;
-  color: rgba(255,255,255,0.80);
-  font-size: 0.78rem; font-weight: 700;
-  cursor: pointer; transition: all 0.2s;
+  color: rgba(255, 255, 255, 0.80);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
   font-family: 'Nunito', sans-serif;
   letter-spacing: 0.5px;
 }
+
 .toggle-btn:hover {
-  background: rgba(255,255,255,0.15);
+  background: rgba(255, 255, 255, 0.15);
   color: #fff;
   border-color: var(--teal);
 }
-.toggle-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+.toggle-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
 body {
   font-family: 'Nunito', sans-serif;
@@ -69,15 +93,35 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--gray-light); }
-::-webkit-scrollbar-thumb { background: var(--navy-light); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--teal); }
+::-webkit-scrollbar {
+  width: 6px;
+}
 
-router-outlet + * {
+::-webkit-scrollbar-track {
+  background: var(--gray-light);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--navy-light);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--teal);
+}
+
+router-outlet+* {
   animation: fadeUp 0.35s ease both;
 }
+
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

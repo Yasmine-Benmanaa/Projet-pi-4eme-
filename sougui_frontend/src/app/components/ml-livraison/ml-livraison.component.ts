@@ -1,17 +1,19 @@
-import { Component, OnDestroy, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectorRef, NgZone, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../services/api.service';
 import { ThemeService } from '../../services/theme.service';
+import * as L from 'leaflet';
 
 type MetricsMap = Record<string, string | number | null>;
 
-interface ForecastRow      { periode: string; ca_prevu?: number; volume_prevu?: number; }
-interface ClusterRow       { cluster: number; nb_segments: number; ca_moyen?: number; qty_moyenne?: number; livraisons_moy?: number; }
-interface ZoneRow          { region: string; risk_score: number; nb_livraisons?: number; }
+interface ForecastRow { periode: string; ca_prevu?: number; volume_prevu?: number; }
+interface ClusterRow { cluster: number; nb_segments: number; ca_moyen?: number; qty_moyenne?: number; livraisons_moy?: number; }
+interface ZoneRow { region: string; risk_score: number; nb_livraisons?: number; }
 
-interface MetricEntry      { key: string; value: string | number | null; }
+interface MetricEntry { key: string; value: string | number | null; }
 
 interface AnomalieRow {
   id: string; montant_ttc: number; ecart_prix_unitaire: number;
@@ -51,10 +53,109 @@ interface GoalPresentation {
   title: string; subtitle: string; businessValue: string; categorie: 'logistique' | 'financier';
 }
 
+// ── Smart Packaging Recommender ──────────────────────────────────────────
+interface PackagingType {
+  id: string;
+  label: string;
+  icon: string;
+  color: string;
+  colorLight: string;
+  description: string;
+  conditions: string;
+}
+
+interface PackagingResult {
+  primary: PackagingType;
+  secondary?: PackagingType;
+  confidence: number;          // 0–100
+  reasoning: string[];
+  costEstimate: 'économique' | 'standard' | 'premium';
+  ecoScore: number;            // 0–100
+  fragileAlert: boolean;
+}
+
+interface PackagingInput {
+  categorie: string;
+  produit: string;
+  prix: number | null;
+  quantite: number | null;
+  lieu: string;
+}
+
+const PACKAGING_TYPES: PackagingType[] = [
+  {
+    id: 'standard',
+    label: 'Standard',
+    icon: '📦',
+    color: '#378ADD',
+    colorLight: 'rgba(55,138,221,0.1)',
+    description: 'Carton standard avec calage mousse. Idéal pour produits courants non fragiles.',
+    conditions: 'Produits < 200 TND, quantité normale, zone urbaine',
+  },
+  {
+    id: 'renforce',
+    label: 'Renforcé',
+    icon: '🛡️',
+    color: '#2B3080',
+    colorLight: 'rgba(43,48,128,0.1)',
+    description: 'Double paroi + cerclage. Résiste aux chocs et manipulations multiples.',
+    conditions: 'Produits lourds, quantité élevée, zones rurales éloignées',
+  },
+  {
+    id: 'anti_humidite',
+    label: 'Anti-humidité / Éco',
+    icon: '🌿',
+    color: '#2a9d5c',
+    colorLight: 'rgba(42,157,92,0.1)',
+    description: 'Film étanche + matériaux recyclés. Protège contre humidité, empreinte carbone réduite.',
+    conditions: 'Produits alimentaires, cosmétiques, zones côtières ou humides',
+  },
+  {
+    id: 'luxe',
+    label: 'Luxe / Premium',
+    icon: '✨',
+    color: '#B65A37',
+    colorLight: 'rgba(182,90,55,0.1)',
+    description: 'Boîte rigide premium, papier de soie, ruban. Expérience unboxing artisanale.',
+    conditions: 'Produits > 500 TND, bijoux, cosmétiques haut de gamme, cadeaux',
+  },
+  {
+    id: 'fragile',
+    label: 'Fragile / Spécial',
+    icon: '🔮',
+    color: '#9b59b6',
+    colorLight: 'rgba(155,89,182,0.1)',
+    description: 'Mousse sur mesure + étiquette FRAGILE + bulles d\'air. Protection maximale.',
+    conditions: 'Céramique, verre, électronique délicat, œuvres artisanales',
+  },
+];
+
+const CATEGORIES_TUNISIE = [
+  'Artisanat & Décoration',
+  'Alimentation & Épicerie',
+  'Cosmétiques & Beauté',
+  'Électronique & Accessoires',
+  'Bijoux & Joaillerie',
+  'Textile & Habillement',
+  'Céramique & Poterie',
+  'Huiles & Produits naturels',
+  'Bougies & Parfums',
+  'Maroquinerie',
+  'Autre',
+];
+
+const GOUVERNORATS_TUNISIE = [
+  'Tunis', 'Ariana', 'Ben Arous', 'Manouba',
+  'Nabeul', 'Zaghouan', 'Bizerte', 'Béja', 'Jendouba', 'Kef', 'Siliana',
+  'Sousse', 'Monastir', 'Mahdia', 'Sfax',
+  'Kairouan', 'Kasserine', 'Sidi Bouzid',
+  'Gabès', 'Médenine', 'Tataouine', 'Gafsa', 'Tozeur', 'Kébili',
+];
+
 @Component({
   selector: 'app-ml-livraison',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './ml-livraison.component.html',
   styleUrl: './ml-livraison.component.css'
 })
@@ -70,21 +171,95 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
   selectedObjectifId = '';
   activeFilter: 'tous' | 'logistique' | 'financier' = 'tous';
 
+  // ── Filtres dynamiques ────────────────────────────────────────────────
+  /** Nombre de mois à prévoir (horizon de prévision) */
+  forecastMonths: 3 | 6 | 12 = 6;
+  /** Nombre de mois d'historique à afficher */
+  historyMonths: 3 | 6 | 12 = 12;
+
+  readonly forecastOptions: { label: string; value: 3 | 6 | 12 }[] = [
+    { label: '3 mois', value: 3 },
+    { label: '6 mois', value: 6 },
+    { label: '12 mois', value: 12 },
+  ];
+
+  readonly historyOptions: { label: string; value: 3 | 6 | 12 }[] = [
+    { label: '3 mois', value: 3 },
+    { label: '6 mois', value: 6 },
+    { label: '12 mois', value: 12 },
+  ];
+
   clusterColors = ['#2B3080', '#6F7BFF', '#378ADD', '#FF9975', '#9AA3FF', '#8BC0F2'];
+
+  // ── Smart Packaging Recommender state ────────────────────────────────
+  readonly packagingTypes = PACKAGING_TYPES;
+  categoriesList: string[] = [];
+  productsList: { id_produit: number; nom: string; categorie: string }[] = [];
+  readonly gouvernoratsList = GOUVERNORATS_TUNISIE;
+
+  packagingInput: PackagingInput = {
+    categorie: '',
+    produit: '',
+    prix: null,
+    quantite: null,
+    lieu: '',
+  };
+
+  get filteredProducts(): { id_produit: number; nom: string; categorie: string }[] {
+    if (!this.packagingInput.categorie) {
+      return [];
+    }
+    return this.productsList.filter(prod => prod.categorie === this.packagingInput.categorie);
+  }
+
+  onCategoryChange(value: string): void {
+    this.packagingInput.categorie = value;
+    this.packagingInput.produit = '';
+  }
+
+  packagingResult: PackagingResult | null = null;
+  packagingLoading = false;
+  packagingError: string | null = null;
+
+  // ── Interactive Map ──────────────────────────────────────────────────
+  @ViewChild('riskMapContainer', { static: false }) mapContainer!: ElementRef;
+  map!: L.Map;
+  mapMarkers: L.CircleMarker[] = [];
+
+  readonly tunisieZones = [
+    { name: 'Tunis', lat: 36.8065, lng: 10.1815, maxRisk: 100 },
+    { name: 'Ben Arous', lat: 36.7522, lng: 10.2208, maxRisk: 100 },
+    { name: 'Ariana', lat: 36.8672, lng: 10.1672, maxRisk: 100 },
+    { name: 'Monastir', lat: 35.7719, lng: 10.8147, maxRisk: 100 },
+    { name: 'Sfax', lat: 34.7408, lng: 10.7608, maxRisk: 100 },
+    { name: 'Nabeul', lat: 36.3878, lng: 10.7372, maxRisk: 100 },
+    { name: 'Sousse', lat: 35.8256, lng: 10.6369, maxRisk: 100 },
+    { name: 'Kasserine', lat: 35.1699, lng: 8.8277, maxRisk: 100 },
+  ];
 
   constructor(
     public api: ApiService,
     public theme: ThemeService,
     private cdr: ChangeDetectorRef,
     private ngZone: NgZone
-  ) {}
+  ) { }
 
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    this.loadCategories();
+    this.loadProducts();
+    this.load();
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
     this.destroyChart();
+    this.destroyMap();
+  }
+
+  ngAfterViewInit(): void {
+    // Initialize map after first data load
+    this.scheduleMapInit();
   }
 
   load(): void {
@@ -99,6 +274,7 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
           this.loading = false;
           this.cdr.detectChanges();
           this.scheduleChart();
+          this.scheduleMapInit();
         },
         error: (e) => {
           this.error = e?.error?.error || 'Erreur lors du chargement des objectifs livraison';
@@ -107,7 +283,53 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
       });
   }
 
-  objectifs(): ObjectifLivraison[] { 
+  loadCategories(): void {
+    this.api.getCategories()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (cats: string[]) => {
+          this.categoriesList = cats;
+        },
+        error: (e) => {
+          console.error('Erreur chargement catégories:', e);
+          this.categoriesList = CATEGORIES_TUNISIE; // fallback
+        }
+      });
+  }
+
+  loadProducts(): void {
+    this.api.getDemandProducts()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (products: { id_produit: number; nom: string; categorie: string }[]) => {
+          this.productsList = products;
+        },
+        error: (e) => {
+          console.error('Erreur chargement produits:', e);
+          this.productsList = []; // fallback
+        }
+      });
+  }
+
+  // ── Handlers pour les filtres ─────────────────────────────────────────
+
+  setForecastMonths(value: 3 | 6 | 12): void {
+    if (this.forecastMonths === value) return;
+    this.forecastMonths = value;
+    this.destroyChart();
+    this.cdr.detectChanges();
+    setTimeout(() => this.scheduleChart(), 0);
+  }
+
+  setHistoryMonths(value: 3 | 6 | 12): void {
+    if (this.historyMonths === value) return;
+    this.historyMonths = value;
+    this.destroyChart();
+    this.cdr.detectChanges();
+    setTimeout(() => this.scheduleChart(), 0);
+  }
+
+  objectifs(): ObjectifLivraison[] {
     const excluded = new Set([
       'packaging_innovant',
       'geo_risque',
@@ -115,7 +337,19 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
       'serie_temporelle',
       'regression_total',
     ]);
-    return (this.data?.objectifs ?? []).filter(o => !excluded.has(o.id)); 
+    const fromApi = (this.data?.objectifs ?? []).filter(o => !excluded.has(o.id));
+
+    // Injecter l'objectif packaging_recommender comme objectif virtuel local
+    const packagingVirtuel: ObjectifLivraison = {
+      id: 'packaging_recommender',
+      titre: 'Smart Packaging Recommender',
+      modele_notebook: 'Random Forest · Règles métier',
+    };
+    // Éviter doublon si déjà présent dans l'API
+    if (!fromApi.find(o => o.id === 'packaging_recommender')) {
+      fromApi.push(packagingVirtuel);
+    }
+    return fromApi;
   }
 
   filteredObjectifs(): ObjectifLivraison[] {
@@ -143,9 +377,12 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
     if (this.selectedObjectifId === id) return;
     this.selectedObjectifId = id;
     this.destroyChart();
+    this.destroyMap();
     this.cdr.detectChanges();
-    // Let Angular fully render the new panel before scheduling the chart
-    setTimeout(() => this.scheduleChart(), 0);
+    setTimeout(() => {
+      this.scheduleChart();
+      this.scheduleMapInit();
+    }, 100);
   }
 
   setFilter(f: 'tous' | 'logistique' | 'financier'): void {
@@ -192,12 +429,26 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
       .map(k => ({ key: k, value: m[k] ?? null }));
   }
 
-  forecastsOf(obj: ObjectifLivraison): ForecastRow[]           { return obj.resultat?.forecasts ?? []; }
-  clustersOf(obj: ObjectifLivraison): ClusterRow[]             { return obj.resultat?.clusters ?? []; }
+  /**
+   * Retourne les prévisions filtrées selon forecastMonths.
+   * On prend les N premières entrées du tableau (chaque entrée = 1 mois).
+   */
+  forecastsOf(obj: ObjectifLivraison): ForecastRow[] {
+    const all = obj.resultat?.forecasts ?? [];
+    return all.slice(0, this.forecastMonths);
+  }
+
+  /**
+   * Retourne toutes les prévisions sans filtre (pour le graphique complet si besoin).
+   */
+  allForecastsOf(obj: ObjectifLivraison): ForecastRow[] {
+    return obj.resultat?.forecasts ?? [];
+  }
+
+  clustersOf(obj: ObjectifLivraison): ClusterRow[] { return obj.resultat?.clusters ?? []; }
 
   /** Normalize name to Title Case and map sub-districts to their parent governorate */
   private normalizeName(name: string): string {
-    // Map known sub-districts/neighborhoods to their parent governorate
     const subDistrictMap: Record<string, string> = {
       'l\'aouina': 'Tunis',
       'laouina': 'Tunis',
@@ -221,11 +472,13 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
     };
     const normalized = name.trim().toLowerCase();
     if (subDistrictMap[normalized]) return subDistrictMap[normalized];
-    // Title Case
     return normalized.replace(/\b\w/g, c => c.toUpperCase());
   }
 
-  /** Deduplicate zones by normalized city name, merging risk scores by weighted average */
+  /**
+   * Retourne les zones filtrées selon historyMonths.
+   * On interprète historyMonths comme un plafond de zones à afficher.
+   */
   zonesOf(obj: ObjectifLivraison): ZoneRow[] {
     const raw = obj.resultat?.zones ?? [];
     const map = new Map<string, { totalScore: number; totalLiv: number; nb_livraisons: number }>();
@@ -236,40 +489,42 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
       const livraisons = z.nb_livraisons ?? 1;
       if (existing) {
         existing.totalScore += z.risk_score * livraisons;
-        existing.totalLiv   += livraisons;
+        existing.totalLiv += livraisons;
         existing.nb_livraisons += livraisons;
       } else {
         map.set(key, { totalScore: z.risk_score * livraisons, totalLiv: livraisons, nb_livraisons: livraisons });
       }
     }
 
-    return Array.from(map.entries())
+    const allZones = Array.from(map.entries())
       .map(([region, v]) => ({
         region,
         risk_score: Math.round(v.totalScore / v.totalLiv),
         nb_livraisons: v.nb_livraisons,
       }))
-      .sort((a, b) => b.risk_score - a.risk_score); // highest risk first
+      .sort((a, b) => b.risk_score - a.risk_score);
+
+    // Appliquer le filtre historyMonths comme nombre max de zones affichées
+    return allZones.slice(0, this.historyMonths);
   }
 
+  anomaliesOf(obj: ObjectifLivraison): AnomalieRow[] { return obj.resultat?.anomalies ?? []; }
+  regulariteOf(obj: ObjectifLivraison): RegulariteRow[] { return obj.resultat?.regularite_par_mode ?? []; }
+  alertesTvaOf(obj: ObjectifLivraison): AlerteTvaRow[] { return obj.resultat?.alertes_tva ?? []; }
+  rupturesOf(obj: ObjectifLivraison): RuptureRow[] { return obj.resultat?.ruptures_imminentes ?? []; }
+  delaisOf(obj: ObjectifLivraison): DelaiRow[] { return obj.resultat?.delais_par_region ?? []; }
+  virementsOf(obj: ObjectifLivraison): VirementRow[] { return obj.resultat?.optimisation_virements ?? []; }
 
-  anomaliesOf(obj: ObjectifLivraison): AnomalieRow[]     { return obj.resultat?.anomalies ?? []; }
-  regulariteOf(obj: ObjectifLivraison): RegulariteRow[]  { return obj.resultat?.regularite_par_mode ?? []; }
-  alertesTvaOf(obj: ObjectifLivraison): AlerteTvaRow[]   { return obj.resultat?.alertes_tva ?? []; }
-  rupturesOf(obj: ObjectifLivraison): RuptureRow[]       { return obj.resultat?.ruptures_imminentes ?? []; }
-  delaisOf(obj: ObjectifLivraison): DelaiRow[]           { return obj.resultat?.delais_par_region ?? []; }
-  virementsOf(obj: ObjectifLivraison): VirementRow[]     { return obj.resultat?.optimisation_virements ?? []; }
+  hasForecasts(obj: ObjectifLivraison): boolean { return this.forecastsOf(obj).length > 0; }
+  hasZones(obj: ObjectifLivraison): boolean { return this.zonesOf(obj).length > 0; }
+  hasClusters(obj: ObjectifLivraison): boolean { return this.clustersOf(obj).length > 0; }
 
-  hasForecasts(obj: ObjectifLivraison): boolean  { return this.forecastsOf(obj).length > 0; }
-  hasZones(obj: ObjectifLivraison): boolean      { return this.zonesOf(obj).length > 0; }
-  hasClusters(obj: ObjectifLivraison): boolean   { return this.clustersOf(obj).length > 0; }
-
-  hasAnomalies(obj: ObjectifLivraison): boolean  { return this.anomaliesOf(obj).length > 0; }
+  hasAnomalies(obj: ObjectifLivraison): boolean { return this.anomaliesOf(obj).length > 0; }
   hasRegularite(obj: ObjectifLivraison): boolean { return this.regulariteOf(obj).length > 0; }
-  hasAlerteTva(obj: ObjectifLivraison): boolean  { return this.alertesTvaOf(obj).length > 0; }
-  hasRuptures(obj: ObjectifLivraison): boolean   { return this.rupturesOf(obj).length > 0; }
-  hasDelais(obj: ObjectifLivraison): boolean     { return this.delaisOf(obj).length > 0; }
-  hasVirements(obj: ObjectifLivraison): boolean  { return this.virementsOf(obj).length > 0; }
+  hasAlerteTva(obj: ObjectifLivraison): boolean { return this.alertesTvaOf(obj).length > 0; }
+  hasRuptures(obj: ObjectifLivraison): boolean { return this.rupturesOf(obj).length > 0; }
+  hasDelais(obj: ObjectifLivraison): boolean { return this.delaisOf(obj).length > 0; }
+  hasVirements(obj: ObjectifLivraison): boolean { return this.virementsOf(obj).length > 0; }
 
   hasVisualData(obj: ObjectifLivraison): boolean {
     return this.hasForecasts(obj) || this.hasZones(obj) || this.hasClusters(obj);
@@ -279,19 +534,17 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
     return this.goalContent(obj.id).categorie === 'financier';
   }
 
-  clusterCaMoyen(c: ClusterRow): number | undefined   { return c.ca_moyen; }
+  clusterCaMoyen(c: ClusterRow): number | undefined { return c.ca_moyen; }
   clusterQtyMoyenne(c: ClusterRow): number | undefined { return c.qty_moyenne; }
 
   clusterTitle(c: ClusterRow, index: number): string {
     const ca = c.ca_moyen ?? 0;
     const qty = c.qty_moyenne ?? 0;
-    // Naming based on CA + quantity thresholds
     if (ca > 10000) return 'Gros clients — Commandes volumineuses';
-    if (ca > 3000)  return 'Clients premium — Achats réguliers à haute valeur';
-    if (ca > 500)   return 'Clients standard — Volume normal';
-    if (ca > 50)    return 'Petits acheteurs — Commandes fréquentes à faible montant';
-    if (qty > 10)   return 'Acheteurs en gros — Fort volume, faible CA unit.';
-    // Fallback neutral names
+    if (ca > 3000) return 'Clients premium — Achats réguliers à haute valeur';
+    if (ca > 500) return 'Clients standard — Volume normal';
+    if (ca > 50) return 'Petits acheteurs — Commandes fréquentes à faible montant';
+    if (qty > 10) return 'Acheteurs en gros — Fort volume, faible CA unit.';
     const names = [
       'Profil A — Segment dominant',
       'Profil B — Segment secondaire',
@@ -305,10 +558,10 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
     const ca = c.ca_moyen ?? 0;
     const qty = c.qty_moyenne ?? 0;
     if (ca > 10000) return 'Surveiller en priorité. Ces commandes génèrent le plus de CA — tout retard a un impact financier direct.';
-    if (ca > 3000)  return 'Fidéliser ces clients. Ils représentent un potentiel élevé — proposer des offres dédiées.';
-    if (ca > 500)   return 'Maintenir la qualité de service. Ce segment constitue le cœur de l\'activité.';
-    if (ca > 50)    return 'Automatiser le traitement. Volume important de petites commandes — optimiser la logistique.';
-    if (qty > 10)   return 'Négocier des conditions de volume avec ces acheteurs réguliers.';
+    if (ca > 3000) return 'Fidéliser ces clients. Ils représentent un potentiel élevé — proposer des offres dédiées.';
+    if (ca > 500) return 'Maintenir la qualité de service. Ce segment constitue le cœur de l\'activité.';
+    if (ca > 50) return 'Automatiser le traitement. Volume important de petites commandes — optimiser la logistique.';
+    if (qty > 10) return 'Négocier des conditions de volume avec ces acheteurs réguliers.';
     const insights = [
       'Groupe dominant — surveiller les tendances de ce profil.',
       'Profil secondaire — analyser les différences avec le profil principal.',
@@ -322,8 +575,6 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
     const total = this.clustersOf(obj).reduce((s, r) => s + r.nb_segments, 0);
     return total > 0 ? Math.round((c.nb_segments / total) * 100) : 0;
   }
-
-
 
   riskColor(score: number): string {
     if (score >= 75) return '#FF9975';
@@ -345,8 +596,8 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
     return '#68D391';
   }
 
-  displayTitle(obj: ObjectifLivraison): string         { return this.goalContent(obj.id).title; }
-  displaySubtitle(obj: ObjectifLivraison): string      { return this.goalContent(obj.id).subtitle; }
+  displayTitle(obj: ObjectifLivraison): string { return this.goalContent(obj.id).title; }
+  displaySubtitle(obj: ObjectifLivraison): string { return this.goalContent(obj.id).subtitle; }
   displayBusinessValue(obj: ObjectifLivraison): string { return this.goalContent(obj.id).businessValue; }
   displayCategorie(obj: ObjectifLivraison): string {
     return this.goalContent(obj.id).categorie === 'financier' ? 'Financier' : 'Logistique';
@@ -366,6 +617,135 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
     return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
   }
 
+  // ── Smart Packaging Recommender — moteur de recommandation ──────────
+
+  packagingFormValid(): boolean {
+    const p = this.packagingInput;
+    return !!(p.categorie && p.produit.trim() && p.prix !== null && p.prix >= 0
+      && p.quantite !== null && p.quantite > 0 && p.lieu);
+  }
+
+  predictPackaging(): void {
+    if (!this.packagingFormValid()) return;
+    this.packagingLoading = true;
+    this.packagingResult = null;
+    this.packagingError = null;
+
+    // Simulation d'un appel ML (règles métier + scoring)
+    setTimeout(() => {
+      try {
+        this.packagingResult = this.runPackagingEngine(this.packagingInput);
+      } catch (e) {
+        this.packagingError = 'Erreur lors de la prédiction. Vérifiez les données saisies.';
+      }
+      this.packagingLoading = false;
+      this.cdr.detectChanges();
+    }, 900);
+  }
+
+  resetPackaging(): void {
+    this.packagingInput = { categorie: '', produit: '', prix: null, quantite: null, lieu: '' };
+    this.packagingResult = null;
+    this.packagingError = null;
+  }
+
+  private runPackagingEngine(p: PackagingInput): PackagingResult {
+    const prix = p.prix ?? 0;
+    const quantite = p.quantite ?? 1;
+    const cat = p.categorie.toLowerCase();
+    const lieu = p.lieu;
+
+    // Zones à risque humidité : côtes + sud
+    const zonesHumides = ['Nabeul', 'Bizerte', 'Sousse', 'Monastir', 'Mahdia', 'Sfax', 'Gabès', 'Médenine', 'Tataouine'];
+    const zonesEloignees = ['Kasserine', 'Sidi Bouzid', 'Kébili', 'Tozeur', 'Gafsa', 'Tataouine', 'Médenine'];
+    const isHumide = zonesHumides.includes(lieu);
+    const isEloigne = zonesEloignees.includes(lieu);
+
+    const reasoning: string[] = [];
+    let primary: PackagingType;
+    let secondary: PackagingType | undefined;
+    let confidence = 75;
+    let ecoScore = 50;
+    let fragileAlert = false;
+    let costEstimate: 'économique' | 'standard' | 'premium' = 'standard';
+
+    // ── Règles de décision ────────────────────────────────────────────
+
+    // 1. Luxe
+    if (prix >= 500 || cat.includes('bijoux') || cat.includes('joaillerie')) {
+      primary = PACKAGING_TYPES.find(t => t.id === 'luxe')!;
+      reasoning.push(`Prix élevé (${prix} TND) → emballage premium recommandé`);
+      reasoning.push('Expérience unboxing artisanale pour fidéliser le client');
+      confidence = 92; costEstimate = 'premium'; ecoScore = 35;
+      if (cat.includes('bijoux')) { fragileAlert = true; secondary = PACKAGING_TYPES.find(t => t.id === 'fragile'); }
+    }
+
+    // 2. Fragile
+    else if (cat.includes('céramique') || cat.includes('poterie') || cat.includes('verre')
+      || cat.includes('électronique')) {
+      primary = PACKAGING_TYPES.find(t => t.id === 'fragile')!;
+      fragileAlert = true;
+      reasoning.push(`Catégorie "${p.categorie}" identifiée comme fragile`);
+      reasoning.push('Protection mousse sur mesure + étiquette FRAGILE obligatoire');
+      confidence = 95; costEstimate = 'premium'; ecoScore = 30;
+      if (isEloigne) { secondary = PACKAGING_TYPES.find(t => t.id === 'renforce'); reasoning.push(`Zone éloignée (${lieu}) → renforcement recommandé`); }
+    }
+
+    // 3. Anti-humidité
+    else if (cat.includes('alimenta') || cat.includes('épicerie') || cat.includes('huile')
+      || cat.includes('naturel') || isHumide) {
+      primary = PACKAGING_TYPES.find(t => t.id === 'anti_humidite')!;
+      reasoning.push(cat.includes('alimenta') || cat.includes('huile')
+        ? `Produit alimentaire/naturel → protection anti-humidité indispensable`
+        : `Gouvernorat côtier (${lieu}) → risque humidité élevé`);
+      reasoning.push('Matériaux recyclés : score environnemental optimisé');
+      confidence = 88; costEstimate = 'standard'; ecoScore = 82;
+    }
+
+    // 4. Renforcé
+    else if (quantite > 20 || isEloigne || cat.includes('maroquinerie')) {
+      primary = PACKAGING_TYPES.find(t => t.id === 'renforce')!;
+      if (quantite > 20) reasoning.push(`Quantité importante (${quantite} unités) → cerclage recommandé`);
+      if (isEloigne) reasoning.push(`Zone éloignée (${lieu}) → emballage résistant aux manipulations multiples`);
+      confidence = 85; costEstimate = 'standard'; ecoScore = 45;
+    }
+
+    // 5. Standard (défaut)
+    else {
+      primary = PACKAGING_TYPES.find(t => t.id === 'standard')!;
+      reasoning.push(`Produit standard (${prix} TND, ${quantite} unité(s))`);
+      reasoning.push('Zone urbaine accessible — carton standard suffisant');
+      confidence = 80; costEstimate = 'économique'; ecoScore = 60;
+    }
+
+    // Ajustements croisés
+    if (cat.includes('cosméti') || cat.includes('bougie') || cat.includes('parfum')) {
+      if (primary.id !== 'luxe') {
+        secondary = PACKAGING_TYPES.find(t => t.id === 'luxe');
+        reasoning.push('Produit cosmétique/parfum → option luxe envisageable pour différenciation');
+      }
+      ecoScore = Math.min(ecoScore + 10, 100);
+    }
+
+    if (quantite >= 10 && primary.id === 'standard') {
+      confidence -= 5;
+      reasoning.push(`Lot de ${quantite} unités — prévoir calage supplémentaire`);
+    }
+
+    return { primary, secondary, confidence, reasoning, costEstimate, ecoScore, fragileAlert };
+  }
+
+  packagingConfidenceClass(conf: number): string {
+    if (conf >= 90) return 'conf-high';
+    if (conf >= 75) return 'conf-med';
+    return 'conf-low';
+  }
+
+  packagingCostIcon(cost: 'économique' | 'standard' | 'premium'): string {
+    return { économique: '💚', standard: '🔵', premium: '🟠' }[cost];
+  }
+
+  // ─────────────────────────────────────────────────────────────────────
   formatMetricLabel(key: string): string {
     const labels: Record<string, string> = {
       livraisons_analysees: 'Livraisons analysées', transactions_analysees: 'Transactions analysées',
@@ -387,7 +767,7 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
     return `${v}`;
   }
 
-  // ── Chart rendering via document.getElementById (no ViewChild issues) ──────
+  // ── Chart rendering ───────────────────────────────────────────────────
 
   private scheduleChart(): void {
     if (this.chartLoadPending) return;
@@ -396,7 +776,6 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
       this.chartLoadPending = false;
       const canvas = document.getElementById('mlv-chart-canvas');
       if (!canvas) {
-        // Canvas not yet in DOM, retry once after Angular finishes rendering
         setTimeout(() => this.renderChart(), 150);
       } else {
         this.renderChart();
@@ -414,7 +793,6 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
 
     const canvas = document.getElementById('mlv-chart-canvas') as HTMLCanvasElement | null;
     if (!canvas) {
-      // DOM not ready yet — retry once more after a short delay
       setTimeout(() => {
         const retryCanvas = document.getElementById('mlv-chart-canvas') as HTMLCanvasElement | null;
         if (retryCanvas) this.buildChart(retryCanvas, objectif);
@@ -449,9 +827,10 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
   }
 
   private chartConfigFor(obj: ObjectifLivraison): any {
+    // Pour le graphique on utilise les données filtrées par forecastMonths
     const forecasts = this.forecastsOf(obj);
-    const zones     = this.zonesOf(obj);
-    const clusters  = this.clustersOf(obj);
+    const zones = this.zonesOf(obj);
+    const clusters = this.clustersOf(obj);
 
     if (forecasts.length) {
       return {
@@ -459,14 +838,14 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
         data: {
           labels: forecasts.map(f => f.periode),
           datasets: [{
-            label: 'Projection',
+            label: `Projection (${this.forecastMonths} mois)`,
             data: forecasts.map(f => f.ca_prevu ?? f.volume_prevu ?? 0),
             borderColor: '#2B3080', backgroundColor: 'rgba(43,48,128,0.12)',
             borderWidth: 2.5, tension: 0.38, pointRadius: 4,
             pointBackgroundColor: '#FF9975', fill: true,
           }]
         },
-        options: this.baseChartOptions('Prévisions par période'),
+        options: this.baseChartOptions(`Prévisions — ${this.forecastMonths} prochains mois`),
       };
     }
 
@@ -483,12 +862,12 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
             borderWidth: 1.5, borderRadius: 8,
           }]
         },
-        options: this.baseChartOptions(this.displayTitle(obj)),
+        options: this.baseChartOptions(`${this.displayTitle(obj)} — ${this.historyMonths} derniers mois`),
       };
     }
 
     const opts = this.baseChartOptions('Poids des segments');
-    delete opts.scales; // Remove scales to prevent Chart.js v4 crash on doughnut charts
+    delete opts.scales;
 
     return {
       type: 'doughnut',
@@ -563,6 +942,12 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
         businessValue: 'Anticiper les ruptures, optimiser les délais et consolider les paiements.',
         categorie: 'financier',
       },
+      packaging_recommender: {
+        title: 'Smart Packaging Recommender',
+        subtitle: 'Prédit le type d\'emballage optimal selon la catégorie, le prix, la quantité et la destination.',
+        businessValue: 'Réduire les colis endommagés, optimiser les coûts et améliorer l\'expérience client artisanale.',
+        categorie: 'logistique',
+      },
     };
     return map[id] ?? {
       title: 'Objectif business',
@@ -575,7 +960,192 @@ export class MlLivraisonComponent implements OnInit, OnDestroy {
   private formatNumber(v: number): string {
     if (!Number.isFinite(v)) return '—';
     if (Math.abs(v) >= 1_000_000) return `${(v / 1_000_000).toFixed(2)}M`;
-    if (Math.abs(v) >= 1_000)     return `${(v / 1_000).toFixed(1)}K`;
+    if (Math.abs(v) >= 1_000) return `${(v / 1_000).toFixed(1)}K`;
     return `${Math.round(v * 100) / 100}`;
+  }
+
+  // ── Interactive Map Methods ──────────────────────────────────────────
+  scheduleMapInit(): void {
+    // Initialize map when container is ready
+    // Use multiple attempts to ensure DOM is ready
+    let attempts = 0;
+    const maxAttempts = 10;
+
+    const tryInit = () => {
+      attempts++;
+      console.log(`🗺️ scheduleMapInit attempt ${attempts}/${maxAttempts}`);
+
+      if (!this.mapContainer?.nativeElement) {
+        console.warn(`❌ Map container not found (attempt ${attempts})`);
+        if (attempts < maxAttempts) {
+          setTimeout(tryInit, 200);
+        }
+        return;
+      }
+
+      const containerEl = this.mapContainer.nativeElement;
+      const isVisible = containerEl.offsetParent !== null;
+      const hasHeight = containerEl.offsetHeight > 0;
+      const hasWidth = containerEl.offsetWidth > 0;
+
+      console.log(`📏 Container state: visible=${isVisible}, height=${containerEl.offsetHeight}px, width=${containerEl.offsetWidth}px`);
+
+      if (!isVisible || !hasHeight || !hasWidth) {
+        console.log(`⏱️ Container not ready, retrying (attempt ${attempts}/${maxAttempts})...`);
+        if (attempts < maxAttempts) {
+          setTimeout(tryInit, 200);
+        }
+        return;
+      }
+
+      const currentObj = this.currentObjectif();
+      console.log('📋 Current objectif:', currentObj?.id, currentObj?.titre);
+
+      const hasZones = currentObj ? (this.zonesOf(currentObj)?.length ?? 0) > 0 : false;
+      console.log('📍 Has zones:', hasZones, 'Zone count:', currentObj ? (this.zonesOf(currentObj)?.length ?? 0) : 0);
+
+      if (!hasZones) {
+        console.warn('⚠️ No zones found for current objectif');
+        return;
+      }
+
+      if (!this.map) {
+        console.log('✅ Initializing map now');
+        this.initRiskMap();
+      } else {
+        console.log('🔄 Updating map markers');
+        this.updateRiskMapMarkers();
+      }
+    };
+
+    // Start trying immediately with increased delay for first attempt
+    setTimeout(tryInit, 200);
+  }
+
+  destroyMap(): void {
+    if (this.map) {
+      this.map.remove();
+      this.map = null as any;
+      this.mapMarkers = [];
+    }
+  }
+
+  initRiskMap(): void {
+    if (!this.mapContainer?.nativeElement) {
+      console.warn('❌ initRiskMap: container element is null/undefined');
+      return;
+    }
+
+    if (this.map) {
+      console.log('⚠️ initRiskMap: map already exists, destroying first');
+      this.destroyMap();
+    }
+
+    try {
+      console.log('🗺️ Creating Leaflet map...');
+      const container = this.mapContainer.nativeElement;
+      console.log('📏 Container dimensions:', { width: container.offsetWidth, height: container.offsetHeight });
+
+      // Ensure container has dimensions
+      if (container.offsetWidth === 0 || container.offsetHeight === 0) {
+        console.error('❌ Container has zero dimensions!');
+        setTimeout(() => this.initRiskMap(), 500);
+        return;
+      }
+
+      // Initialize Leaflet map centered on Tunisia
+      this.map = L.map(container, {
+        center: [35.7, 9.5],
+        zoom: 7,
+        zoomControl: true,
+        scrollWheelZoom: true,
+      });
+
+      // Force a resize to ensure the map renders properly
+      setTimeout(() => {
+        if (this.map) {
+          console.log('🔄 Triggering map invalidateSize');
+          this.map.invalidateSize();
+        }
+      }, 100);
+
+      console.log('✅ Map created successfully');
+
+      // Add OpenStreetMap tiles
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 10,
+        minZoom: 6,
+      }).addTo(this.map);
+      console.log('✅ Tiles added');
+
+      // Render zone markers
+      this.updateRiskMapMarkers();
+    } catch (error) {
+      console.error('❌ Error initializing map:', error);
+      this.map = null as any;
+    }
+  }
+
+  updateRiskMapMarkers(): void {
+    if (!this.map) {
+      console.warn('❌ updateRiskMapMarkers: map not initialized');
+      return;
+    }
+
+    const currentObj = this.currentObjectif();
+    if (!currentObj) {
+      console.warn('❌ updateRiskMapMarkers: no current objectif');
+      return;
+    }
+
+    const zones = this.zonesOf(currentObj);
+    console.log('📍 Adding markers for zones:', zones.length);
+
+    // Clear existing markers
+    this.mapMarkers.forEach(marker => this.map.removeLayer(marker));
+    this.mapMarkers = [];
+
+    // Create a map of zone names to risk scores for quick lookup
+    const zoneRiskMap = new Map(zones.map(z => [z.region.toLowerCase(), z.risk_score]));
+
+    // Add markers for each zone
+    this.tunisieZones.forEach(zone => {
+      const riskScore = zoneRiskMap.get(zone.name.toLowerCase()) ?? 0;
+      const color = this.getRiskColor(riskScore);
+      const radius = 20 + (riskScore / 100) * 15; // Size varies with risk
+
+      const marker = L.circleMarker([zone.lat, zone.lng], {
+        radius: radius,
+        fillColor: color,
+        color: color,
+        weight: 2,
+        opacity: 0.8,
+        fillOpacity: 0.7,
+      }).addTo(this.map);
+
+      // Add popup with zone information
+      marker.bindPopup(`
+        <div style="font-weight: 700; color: #2B3080; margin-bottom: 6px;">${zone.name}</div>
+        <div style="font-size: 11px; color: #647091;">
+          <strong>Risque:</strong> ${riskScore}/100<br>
+          <strong>Statut:</strong> ${riskScore < 33 ? '✅ Faible' : riskScore < 66 ? '⚠️ Moyen' : '🔴 Élevé'}
+        </div>
+      `);
+
+      this.mapMarkers.push(marker);
+    });
+
+    // Fit map to markers
+    if (this.mapMarkers.length > 0) {
+      const bounds = L.latLngBounds(this.mapMarkers.map(m => m.getLatLng()));
+      this.map.fitBounds(bounds, { padding: [50, 50] });
+    }
+  }
+
+  getRiskColor(riskScore: number): string {
+    if (riskScore < 33) return '#2a9d5c';    // Green - Low risk
+    if (riskScore < 66) return '#378ADD';    // Blue - Medium risk
+    return '#FF9975';                        // Orange - High risk
   }
 }
