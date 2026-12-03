@@ -1,0 +1,14 @@
+artifact_uri: file:///C:/Users/ADMIN/Desktop/web/Esprit-PI-4BI1-2026-EcommerceSougui/sougui_backend/mlruns/422707711947524553/c9af60c07b9d4429a3fc4c7ccb3a0a06/artifacts
+end_time: 1778022016899
+entry_point_name: ''
+experiment_id: '422707711947524553'
+lifecycle_stage: active
+run_id: c9af60c07b9d4429a3fc4c7ccb3a0a06
+run_name: clustering_kmeans
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1778022016770
+status: 3
+tags: []
+user_id: Yassmibe Belmanaa

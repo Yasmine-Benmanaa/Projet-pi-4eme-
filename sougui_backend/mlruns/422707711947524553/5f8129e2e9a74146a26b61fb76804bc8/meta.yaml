@@ -1,0 +1,14 @@
+artifact_uri: file:///C:/Users/ADMIN/Desktop/web/Esprit-PI-4BI1-2026-EcommerceSougui/sougui_backend/mlruns/422707711947524553/5f8129e2e9a74146a26b61fb76804bc8/artifacts
+end_time: 1778022018031
+entry_point_name: ''
+experiment_id: '422707711947524553'
+lifecycle_stage: active
+run_id: 5f8129e2e9a74146a26b61fb76804bc8
+run_name: forecasting_ridge
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1778022017938
+status: 3
+tags: []
+user_id: Yassmibe Belmanaa

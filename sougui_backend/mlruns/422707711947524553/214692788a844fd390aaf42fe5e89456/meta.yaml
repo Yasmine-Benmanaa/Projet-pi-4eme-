@@ -1,0 +1,14 @@
+artifact_uri: file:///C:/Users/ADMIN/Desktop/web/Esprit-PI-4BI1-2026-EcommerceSougui/sougui_backend/mlruns/422707711947524553/214692788a844fd390aaf42fe5e89456/artifacts
+end_time: 1778022020201
+entry_point_name: ''
+experiment_id: '422707711947524553'
+lifecycle_stage: active
+run_id: 214692788a844fd390aaf42fe5e89456
+run_name: supplier_logistic_regression_model
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1778022019964
+status: 3
+tags: []
+user_id: Yassmibe Belmanaa
