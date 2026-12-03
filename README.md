@@ -22,15 +22,6 @@
 - 🔐 [Authentication and user / admin roles]
 - 🐳 Fully containerized backend infrastructure with **Docker Compose**
 
-## 🖼️ Screenshots
-
-| Home | AI Assistant |
-|---|---|
-| ![Home](docs/home.png) | ![AI Assistant](docs/assistant.png) |
-
-| MLflow | Grafana |
-|---|---|
-| ![MLflow](docs/mlflow.png) | ![Grafana](docs/grafana.png) |
 
 ## 🏗️ Architecture
 
@@ -205,17 +196,5 @@ Configure database settings and service credentials with environment variables. 
 - Deploy the backend infrastructure with Docker.
 - Monitor application services with Prometheus and Grafana.
 
-## 👩‍💻 Author
-
-**Yasmine Benmanaa**
-Engineering student at ESPRIT – School of Engineering
-
-[LinkedIn]([ton-lien]) · [Email]([ton-email])
-
-## 📄 License
-
-This project is licensed under the MIT License.
-
----
 
 ⭐ *Sougui – Combining E-Commerce, Artificial Intelligence and Data Technologies.*
